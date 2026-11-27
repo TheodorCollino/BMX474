@@ -1,1 +1,96 @@
-# BMX474
+# BMX474 – sportovní deník
+
+Aplikace pro zápis tréninků. Tréninky se **diktují**, ukládají se do **tabulky Google na Disku** a aplikace běží na adrese:
+
+**https://theodorcollino.github.io/BMX474/**
+
+Jak to do sebe zapadá:
+
+| Část | Kde je | K čemu je |
+|---|---|---|
+| `index.html` | GitHub, repozitář BMX474 | Celá aplikace: vzhled, diktování, statistiky. GitHub Pages z něj dělá webovou adresu. |
+| `Code.gs` | Google Apps Script u tabulky na Disku syna | Malý „server“, který zapisuje tréninky do tabulky. |
+| Tabulka „BMX474“ | Google Disk (nejdřív táty na vyzkoušení, pak syna) | Data. Dají se prohlížet i ručně opravovat. |
+
+Data nejsou na GitHubu. Na GitHubu je jen aplikace, takže ji můžete upravovat a sdílet bez obav o tréninky.
+
+---
+
+## 1. Napojení na Google Disk (jednou, asi 10 minut, nejlíp na počítači)
+
+Udělej to v tom účtu Google, kam se mají tréninky ukládat. Na vyzkoušení ve vlastním účtu, pro syna pak znovu v jeho účtu (viz kapitola 6).
+
+1. Otevři [drive.google.com](https://drive.google.com) → **Nový → Tabulky Google**. Pojmenuj ji **BMX474**.
+2. V tabulce klikni **Rozšíření → Apps Script**.
+3. V souboru **Code.gs** smaž všechno a vlož celý obsah souboru `Code.gs` z GitHubu. Klikni **Uložit** (disketa).
+4. **Nasadit → Nové nasazení** → ozubené kolečko → **Webová aplikace**:
+   - **Spustit jako:** Já
+   - **Kdo má přístup:** Kdokoli
+   - **Nasadit**.
+
+   „Kdokoli“ je nutné, aby se aplikace z GitHubu dostala ke skriptu. Bez tajného kódu z dalšího kroku ale skript nikomu nic neukáže.
+5. Google se zeptá na oprávnění: **Autorizovat přístup** → vyber svůj účet → „Google tuto aplikaci neověřil“ → **Rozšířené → Přejít na projekt (nebezpečné)** → **Povolit**. U vlastních skriptů je to normální.
+6. Zkopíruj **adresu webové aplikace** (končí na `/exec`) a vlož ji v Code.gs nahoře mezi uvozovky do řádku `var ADRESA_SKRIPTU = '';`. Ulož.
+7. Nahoře v liště vyber funkci **odkazProTelefon** a klikni **Spustit**. Dole v protokolu se objeví dlouhý odkaz začínající `https://theodorcollino.github.io/BMX474/#pripojit=`.
+8. Ten odkaz si pošli do telefonu (třeba e-mailem sobě) a **otevři ho v telefonu**. Vpravo nahoře v aplikaci se objeví zelené **Na Disku**. Hotovo.
+
+Odkaz obsahuje tajný kód. Nikomu ho neposílej. Kdyby unikl, spusť ve skriptu funkci **zmenitTajnyKod** a otevři nový odkaz.
+
+Odkaz jde vložit i ručně: v aplikaci **Nastavení → Google Disk → Odkaz pro telefon → Připojit**.
+
+## 2. Ikona na ploše telefonu
+
+Otevři odkaz z kroku 8 a pak:
+
+- **iPhone (Safari):** tlačítko Sdílet (čtvereček se šipkou) → **Přidat na plochu**.
+- **Android (Chrome):** tři tečky vpravo nahoře → **Přidat na plochu** / **Instalovat aplikaci**.
+
+## 3. Jak se aplikace používá
+
+- Oranžové tlačítko **Nadiktuj trénink** hned poslouchá. Prostě řekni, co jsi dělal. Aplikace z věty pozná sport, délku, vzdálenost, den, náročnost i pocit a vyplní to. Zkontroluješ a klepneš na **Uložit**. Celá věta se uloží jako poznámka.
+  Příklady:
+  - „Dneska BMX na pumptracku hodinu a půl, těžký, cítil jsem se super.“
+  - „Včera jsem běžel deset kilometrů za padesát minut.“
+  - „V pondělí posilovna 45 minut v klidu.“
+- Když něco nepozná, napíše to („Nepoznal jsem délku“). Doplníš to klepnutím níž ve formuláři, nebo to řekneš znovu.
+- Klepnutím na trénink v seznamu ho upravíš nebo smažeš (smazání jde hned vrátit).
+- **Přehled:** týdenní cíl, dny v řadě, graf 7 dní. **Statistiky:** 8 týdnů, čas podle sportů, rekordy. **Nastavení:** jméno, cíl, sporty, vzhled, Google Disk, záloha.
+- Bez signálu se tréninky uloží v telefonu (nahoře oranžové **Čeká na signál**) a na Disk odejdou samy.
+
+Při prvním klepnutí na mikrofon se telefon zeptá na povolení mikrofonu: **Povolit**. Kdyby mikrofon aplikace nešel, otevře se klávesnice a stačí zmáčknout mikrofon na ní (iPhone: Nastavení → Obecné → Klávesnice → Zapnout diktování; Android/Gboard: přidat češtinu).
+
+## 4. Úpravy aplikace
+
+Aplikace je jeden soubor `index.html` v repozitáři BMX474. Po každé změně na GitHubu se adresa aplikace sama aktualizuje do 1–2 minut. Data v tabulce se úpravou nesmažou.
+
+**Úprava přímo na GitHubu:** otevři `index.html` → tužka (Edit) → změň → **Commit changes**.
+
+**Úprava přes Gemini (nebo jinou AI):**
+1. Dej AI soubor `index.html` a napiš, co chceš změnit, a k tomu tuhle větu:
+   > Je to jednosouborová webová aplikace na GitHub Pages. Nech beze změny část „Google Disk“ (funkce gcall, push, flush, loadFromCloud) a formát dat. Diktovanou větu rozpoznává funkce `rozumej`, slova pro sporty jsou v `SPORT_SLOVA`. Pošli mi celý upravený soubor.
+2. Na GitHubu otevři `index.html` → tužka → smaž obsah, vlož nový → **Commit changes**.
+3. Když se něco rozbije: na GitHubu u souboru klikni **History**, otevři předchozí verzi a vrať ji. Nebo napiš Claudovi.
+
+Nová pole (např. „tep“) se do tabulky uloží, jen když se upraví i `Code.gs`. Po změně Code.gs je potřeba v Apps Script dát **Nasadit → Spravovat nasazení → tužka → Verze: Nová verze → Nasadit**. Adresa i odkaz zůstanou stejné.
+
+## 5. Když něco nejde
+
+| Co vidíš | Co dělat |
+|---|---|
+| Nahoře oranžové **Čeká na signál** | Není internet. Tréninky počkají v telefonu a odešlou se samy. |
+| Nahoře **Odpojeno** a „Odkaz už neplatí“ | Ve skriptu se změnil tajný kód. Spusť znovu **odkazProTelefon** a nový odkaz otevři v telefonu. |
+| Změna v tabulce není vidět v aplikaci | Nastavení → **Načíst znovu z Disku**. |
+| Mikrofon nereaguje | Povol mikrofon pro prohlížeč v nastavení telefonu, nebo použij mikrofon na klávesnici. |
+| Ikona na ploše po připojení ukazuje prázdný deník | Smaž ikonu a přidej ji znovu až po otevření odkazu z kroku 8. |
+
+## 6. Předání synovi
+
+Aplikace (adresa na GitHubu) je pro všechny stejná. Každý má jen vlastní tabulku a vlastní odkaz pro telefon.
+
+1. **Neposílej synovi svůj odkaz pro telefon.** Zapisoval by do tvé tabulky.
+2. Syn (nebo ty v jeho účtu Google) projde **kapitolu 1** znovu: vlastní tabulka BMX474, vlastní Apps Script s `Code.gs`, nasazení a funkce **odkazProTelefon**.
+3. Syn otevře svůj nový odkaz ve svém telefonu a přidá si ikonu na plochu (kapitola 2).
+4. Tvoje zkušební data zůstanou v tvé tabulce, synova tabulka začíná prázdná. Kdybys chtěl něco přenést, v aplikaci je **Nastavení → Záloha dat**.
+5. Pokud jsi zkoušel ve stejném telefonu, kde bude deník používat syn: v Nastavení dej **Odpojit Google Disk** a pak **Smazat všechno** (smaže i tvou tabulku, takže jen když ji už nepotřebuješ), nebo prostě otevři synův odkaz – přepojí se sám.
+
+Úpravy aplikace na GitHubu se projeví u vás obou.

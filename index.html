@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>BMX474</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#2563eb" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="BMX474" />
+<meta name="description" content="BMX474, sportovní deník: zapisuj tréninky, sleduj týdenní cíl a statistiky." />
+<link rel="manifest" id="pwa-manifest" />
+<link rel="apple-touch-icon" id="apple-icon" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%232563eb'/%3E%3Cpath d='M57 14 28 56h20l-6 30 30-44H52z' fill='%23fff'/%3E%3C/svg%3E" />
+<style>
+/* Layout: jeden sloupec max 560 px, horní lišta, spodní navigace se 4 záložkami a tlačítko + pro nový trénink */
+:root {
+  --bg: #eef2f7;
+  --surface: #ffffff;
+  --surface-alt: #f5f7fb;
+  --text: #0f172a;
+  --muted: #5b6b82;
+  --border: #dde4ee;
+  --primary: #2563eb;
+  --primary-strong: #1d4ed8;
+  --primary-soft: #e6eefe;
+  --on-primary: #ffffff;
+  --accent: #ea6a12;
+  --accent-soft: #fff1e6;
+  --success: #15803d;
+  --success-soft: #e8f7ee;
+  --warning: #b45309;
+  --warning-soft: #fdf4e3;
+  --danger: #c62828;
+  --danger-soft: #fdecec;
+  --track: #e3e9f2;
+  --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 4px 14px rgba(15, 23, 42, .06);
+  --scrim: rgba(15, 23, 42, .45);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-num: ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --nav-h: 64px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1120; --surface: #162033; --surface-alt: #0f182a; --text: #f1f5f9; --muted: #9aaac0;
+    --border: #2a3850; --primary: #4f8df7; --primary-strong: #7aa9fa; --primary-soft: rgba(79,141,247,.16); --on-primary: #06132b;
+    --accent: #fb923c; --accent-soft: rgba(251,146,60,.15); --success: #34d399; --success-soft: rgba(52,211,153,.14);
+    --warning: #fbbf24; --warning-soft: rgba(251,191,36,.14); --danger: #f87171; --danger-soft: rgba(248,113,113,.14);
+    --track: #23304a; --shadow: 0 4px 18px rgba(0,0,0,.35); --scrim: rgba(0,0,0,.6); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1120; --surface: #162033; --surface-alt: #0f182a; --text: #f1f5f9; --muted: #9aaac0;
+  --border: #2a3850; --primary: #4f8df7; --primary-strong: #7aa9fa; --primary-soft: rgba(79,141,247,.16); --on-primary: #06132b;
+  --accent: #fb923c; --accent-soft: rgba(251,146,60,.15); --success: #34d399; --success-soft: rgba(52,211,153,.14);
+  --warning: #fbbf24; --warning-soft: rgba(251,191,36,.14); --danger: #f87171; --danger-soft: rgba(248,113,113,.14);
+  --track: #23304a; --shadow: 0 4px 18px rgba(0,0,0,.35); --scrim: rgba(0,0,0,.6); color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text); font-family: var(--font);
+  font-size: 16px; line-height: 1.45; overflow-x: hidden;
+}
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 40; background: var(--surface);
+}
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+/* Horní lišta */
+.app-header {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.app-header .inner {
+  max-width: 560px; margin: 0 auto; display: flex; align-items: center; gap: 12px;
+  padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.logo { width: 36px; height: 36px; border-radius: 10px; background: var(--primary); display: grid; place-items: center; flex: none; }
+.logo svg { width: 22px; height: 22px; }
+.brand { min-width: 0; flex: 1; }
+.brand h1 { margin: 0; font-size: 17px; line-height: 1.2; text-wrap: balance; }
+.brand p { margin: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.sync { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 650; padding: 5px 10px; border-radius: 999px; background: var(--success-soft); color: var(--success); flex: none; white-space: nowrap; }
+.sync .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.sync.busy { background: var(--primary-soft); color: var(--primary); }
+.sync.busy .dot { animation: pulse 1s ease-in-out infinite; }
+.sync.err { background: var(--warning-soft); color: var(--warning); }
+@keyframes pulse { 50% { opacity: .25; } }
+
+/* Obsah */
+main {
+  max-width: 560px; margin: 0 auto;
+  padding-top: 16px;
+  padding-bottom: calc(var(--nav-h) + 96px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 14px;
+}
+.view { display: flex; flex-direction: column; gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); min-width: 0; }
+.card h2 { margin: 0 0 10px; font-size: 15px; letter-spacing: .02em; }
+.eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.spacer { flex: 1; }
+
+/* Banner */
+.banner { border-radius: var(--radius-sm); padding: 12px 14px; font-size: 14px; display: flex; gap: 10px; align-items: flex-start; }
+.banner.warn { background: var(--warning-soft); color: var(--text); border: 1px solid var(--warning); }
+.banner.info { background: var(--primary-soft); color: var(--text); border: 1px solid var(--border); }
+.banner strong { display: block; }
+.banner .btn { margin-top: 8px; }
+
+/* Týdenní cíl */
+.goal { display: grid; grid-template-columns: 116px 1fr; gap: 16px; align-items: center; }
+.ring { position: relative; width: 116px; height: 116px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .track { stroke: var(--track); }
+.ring .bar { stroke: var(--primary); transition: stroke-dashoffset .6s ease; }
+.ring.done .bar { stroke: var(--success); }
+.ring .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ring .pct { font-size: 26px; font-weight: 800; line-height: 1; }
+.ring .of { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.goal-text { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.goal-text .big { font-size: 22px; font-weight: 800; line-height: 1.15; }
+
+.stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; min-width: 0; }
+.stat .v { font-size: 22px; font-weight: 800; line-height: 1.1; }
+.stat .l { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.stat.hot .v { color: var(--accent); }
+
+/* Sloupcový graf */
+.bars { display: grid; gap: 6px; align-items: end; height: 132px; padding-top: 18px; position: relative; }
+.bars .col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; gap: 4px; }
+.bars .b { width: 100%; max-width: 34px; border-radius: 6px 6px 3px 3px; background: var(--primary); min-height: 3px; position: relative; transition: height .4s ease; }
+.bars .b.zero { background: var(--track); }
+.bars .b.today { background: var(--accent); }
+.bars .b .val { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--muted); padding-bottom: 2px; white-space: nowrap; }
+.bars .lbl { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+/* Seznam tréninků */
+.entry {
+  display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center;
+  width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 12px; min-width: 0;
+}
+.entry:active { transform: scale(.99); }
+.entry .ico { width: 44px; height: 44px; border-radius: 12px; background: var(--primary-soft); display: grid; place-items: center; font-size: 22px; }
+.entry .main { min-width: 0; }
+.entry .t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.entry .s { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.entry .r { text-align: right; }
+.entry .min { font-weight: 800; }
+.pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.pill.i1 { background: var(--success-soft); color: var(--success); }
+.pill.i2 { background: var(--warning-soft); color: var(--warning); }
+.pill.i3 { background: var(--danger-soft); color: var(--danger); }
+.list { display: flex; flex-direction: column; gap: 8px; }
+.month { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 2px 0; }
+.month h3 { margin: 0; font-size: 14px; text-transform: capitalize; }
+
+.empty { text-align: center; padding: 28px 16px; }
+.empty .art { width: 64px; height: 64px; border-radius: 18px; background: var(--primary-soft); display: grid; place-items: center; margin: 0 auto 10px; }
+.empty .art svg { width: 34px; height: 34px; }
+.empty h2 { margin: 0 0 6px; font-size: 18px; }
+.empty p { margin: 0 auto 14px; max-width: 32ch; color: var(--muted); }
+
+/* Chipy */
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chips.scroll { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; margin: 0 -2px; scrollbar-width: none; }
+.chips.scroll::-webkit-scrollbar { display: none; }
+.chip {
+  border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 8px 14px;
+  font-size: 14px; white-space: nowrap; flex: none; min-height: 40px;
+}
+.chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 700; }
+
+/* Tlačítka */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px;
+  padding: 12px 16px; min-height: 46px; border: 1px solid var(--border); background: var(--surface);
+  font-weight: 650; font-size: 15px; text-decoration: none; color: var(--text);
+}
+.btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.btn.danger { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--primary); }
+.btn.block { width: 100%; }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn-row .btn { flex: 1 1 140px; }
+
+/* Spodní navigace */
+.nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);
+}
+.nav .inner { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); height: var(--nav-h); }
+.nav button {
+  background: none; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; font-size: 11.5px; color: var(--muted); font-weight: 600; min-width: 0;
+}
+.nav button svg { width: 24px; height: 24px; }
+.nav button[aria-current="page"] { color: var(--primary); }
+.fab {
+  position: fixed; z-index: 31;
+  right: max(18px, calc(env(safe-area-inset-right, 0px) + 18px), calc(50% - 262px));
+  bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom, 0px));
+  height: 58px; padding: 0 22px 0 18px; border-radius: 999px; border: 0;
+  background: var(--accent); color: #fff; font-weight: 800; font-size: 16px;
+  display: flex; align-items: center; gap: 8px; box-shadow: 0 6px 20px rgba(234, 106, 18, .4);
+}
+.fab svg { width: 24px; height: 24px; }
+
+/* Formulář v panelu */
+.scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+.sheet {
+  background: var(--surface); width: 100%; max-width: 560px; max-height: calc(100% - 24px - env(safe-area-inset-top, 0px));
+  border-radius: 20px 20px 0 0; display: flex; flex-direction: column; animation: up .22s ease;
+}
+@keyframes up { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+.sheet header { display: flex; align-items: center; gap: 8px; padding: 14px 16px 10px; border-bottom: 1px solid var(--border); }
+.sheet header h2 { margin: 0; font-size: 18px; flex: 1; }
+.sheet .body {
+  overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px; display: flex; flex-direction: column; gap: 16px;
+}
+.sheet footer {
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border);
+  display: flex; gap: 10px;
+}
+.sheet footer .btn { flex: 1; }
+.icon-btn { width: 40px; height: 40px; border-radius: 10px; border: 0; background: var(--surface-alt); display: grid; place-items: center; }
+.icon-btn svg { width: 20px; height: 20px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field > label, .field > .label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.field input, .field select, .field textarea {
+  width: 100%; border: 1px solid var(--border); background: var(--surface-alt); border-radius: 12px;
+  padding: 12px; font-size: 16px; min-height: 48px;
+}
+.field textarea { min-height: 80px; resize: vertical; }
+.field .err { color: var(--danger); font-size: 13px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.seg button { border: 1px solid var(--border); background: var(--surface-alt); border-radius: 12px; min-height: 46px; padding: 6px; font-size: 14px; }
+.seg button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 700; }
+.seg.mood button { font-size: 24px; }
+.stepper { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; align-items: center; }
+.stepper button { height: 48px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-alt); font-size: 22px; font-weight: 700; }
+.stepper input { text-align: center; font-weight: 800; font-size: 20px; }
+
+/* Diktování */
+.dictate { display: flex; gap: 12px; align-items: stretch; }
+.mic {
+  flex: none; width: 64px; border-radius: 18px; border: 0; background: var(--accent); color: #fff;
+  display: grid; place-items: center; position: relative;
+}
+.mic svg { width: 30px; height: 30px; }
+.mic.on { background: var(--danger); }
+.mic.on::after { content: ""; position: absolute; inset: -5px; border-radius: 22px; border: 3px solid var(--danger); animation: ring 1.2s ease-out infinite; }
+@keyframes ring { from { opacity: .9; transform: scale(.96); } to { opacity: 0; transform: scale(1.12); } }
+.dictate textarea { min-height: 76px; font-size: 17px; }
+.understood { background: var(--primary-soft); border-radius: 12px; padding: 10px 12px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.understood .got { font-weight: 700; }
+.understood .miss { color: var(--warning); }
+.divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .07em; font-weight: 600; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+/* Statistiky */
+.sport-row { display: grid; grid-template-columns: 28px 1fr 92px; gap: 10px; align-items: center; }
+.sport-row .meter { height: 8px; background: var(--track); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+.sport-row .meter i { display: block; height: 100%; background: var(--primary); border-radius: 99px; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font-size: 15px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-weight: 700; text-align: right; }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 60;
+  bottom: calc(var(--nav-h) + 88px + env(safe-area-inset-bottom, 0px));
+  background: var(--text); color: var(--bg); border-radius: 12px; padding: 10px 12px 10px 16px;
+  display: flex; align-items: center; gap: 12px; font-size: 14px; box-shadow: var(--shadow);
+  max-width: calc(100% - 32px); width: max-content;
+}
+.toast button { background: none; border: 0; color: var(--bg); font-weight: 800; text-decoration: underline; padding: 6px; }
+
+.steps { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.list-edit { display: flex; flex-wrap: wrap; gap: 8px; }
+.list-edit .chip { display: inline-flex; align-items: center; gap: 6px; padding-right: 6px; }
+.list-edit .chip button { border: 0; background: var(--surface-alt); border-radius: 99px; width: 26px; height: 26px; line-height: 1; }
+
+@media (max-width: 370px) {
+  .goal { grid-template-columns: 96px 1fr; }
+  .ring { width: 96px; height: 96px; }
+  .stat .v { font-size: 19px; }
+  .fab span { display: none; }
+  .fab { padding: 0 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="inner">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M13.5 2 5 13.5h6L9.5 22 19 10h-6.2z" fill="#fff"/></svg>
+    </div>
+    <div class="brand">
+      <h1 id="hdr-title">BMX474</h1>
+      <p id="hdr-sub">Zapiš si každý trénink</p>
+    </div>
+    <span class="sync" id="sync" hidden><span class="dot"></span><span id="sync-text">Disk</span></span>
+  </div>
+</header>
+
+<main id="main">
+  <div id="storage-banner" class="banner warn" hidden role="alert">
+    <div><strong>Data se teď neukládají</strong>
+      <span id="storage-banner-text">Prohlížeč nepovolil ukládání. Tréninky zmizí po zavření stránky. Otevři deník v běžném okně Chrome nebo Safari, ne v anonymním režimu.</span></div>
+  </div>
+
+  <!-- PŘEHLED -->
+  <section class="view" id="view-home" aria-label="Přehled">
+    <div id="welcome" class="card" hidden>
+      <div class="eyebrow">Vítej</div>
+      <h2 style="font-size:20px;margin:4px 0 8px">Jak ti máme říkat?</h2>
+      <form id="welcome-form" class="row" style="flex-wrap:wrap">
+        <div class="field" style="flex:1 1 180px"><input id="welcome-name" placeholder="Tvoje jméno" autocomplete="given-name" maxlength="30" aria-label="Tvoje jméno" /></div>
+        <button class="btn primary" type="submit">Uložit</button>
+      </form>
+    </div>
+
+    <div id="backup-hint" class="banner info" hidden>
+      <div><strong>Čas na zálohu</strong>
+        <span id="backup-hint-text">Máš zapsané tréninky a ještě žádnou zálohu. Kdyby se telefon vymazal, záloha je zachrání.</span><br/>
+        <button class="btn" type="button" data-go="settings">Zálohovat v Nastavení</button></div>
+    </div>
+
+    <div class="card">
+      <div class="goal">
+        <div class="ring" id="ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="track" cx="60" cy="60" r="50" fill="none" stroke-width="12"/>
+            <circle class="bar" id="ring-bar" cx="60" cy="60" r="50" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+          </svg>
+          <div class="center"><div class="pct num" id="ring-pct">0 %</div><div class="of">cíle</div></div>
+        </div>
+        <div class="goal-text">
+          <div class="eyebrow">Tento týden</div>
+          <div class="big num" id="week-min">0 min</div>
+          <div class="muted small" id="week-goal-text">z cíle 240 min</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats3">
+      <div class="stat hot"><div class="v num" id="st-streak">0</div><div class="l" id="st-streak-l">dní v řadě</div></div>
+      <div class="stat"><div class="v num" id="st-week-count">0</div><div class="l" id="st-week-count-l">tréninků za týden</div></div>
+      <div class="stat"><div class="v num" id="st-total">0</div><div class="l" id="st-total-l">tréninků celkem</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Posledních 7 dní <span class="muted small" style="font-weight:400">(minuty)</span></h2>
+      <div class="bars" id="bars7" style="grid-template-columns:repeat(7,1fr)"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:10px"><h2 style="margin:0">Poslední tréninky</h2><span class="spacer"></span><button class="btn ghost" type="button" data-go="log" style="min-height:36px;padding:4px 8px">Vše</button></div>
+      <div class="list" id="recent"></div>
+    </div>
+  </section>
+
+  <!-- DENÍK -->
+  <section class="view" id="view-log" aria-label="Deník" hidden>
+    <div class="chips scroll" id="filter-chips" role="group" aria-label="Filtr podle sportu"></div>
+    <div id="log-list" class="list"></div>
+  </section>
+
+  <!-- STATISTIKY -->
+  <section class="view" id="view-stats" aria-label="Statistiky" hidden>
+    <div class="card">
+      <h2>Posledních 8 týdnů <span class="muted small" style="font-weight:400">(minuty)</span></h2>
+      <div class="bars" id="bars8" style="grid-template-columns:repeat(8,1fr)"></div>
+      <p class="muted small" id="goal-weeks" style="margin:10px 0 0"></p>
+    </div>
+    <div class="card">
+      <h2>Podle sportu</h2>
+      <div id="by-sport" class="list" style="gap:12px"></div>
+    </div>
+    <div class="card">
+      <h2>Rekordy a součty</h2>
+      <dl class="kv" id="totals" style="margin:0"></dl>
+    </div>
+  </section>
+
+  <!-- NASTAVENÍ -->
+  <section class="view" id="view-settings" aria-label="Nastavení" hidden>
+    <div class="card">
+      <h2>Profil</h2>
+      <div class="list" style="gap:14px">
+        <div class="field"><label for="set-name">Jméno</label><input id="set-name" maxlength="30" autocomplete="given-name" /></div>
+        <div class="field">
+          <label for="set-goal">Týdenní cíl (minuty)</label>
+          <div class="stepper">
+            <button type="button" id="goal-minus" aria-label="Snížit cíl o 30 minut">−</button>
+            <input id="set-goal" type="number" inputmode="numeric" min="30" max="3000" step="30" />
+            <button type="button" id="goal-plus" aria-label="Zvýšit cíl o 30 minut">+</button>
+          </div>
+          <span class="muted small" id="goal-hint"></span>
+        </div>
+        <div class="field"><span class="label">Vzhled</span>
+          <div class="seg" id="theme-seg" role="group" aria-label="Vzhled">
+            <button type="button" data-theme-val="auto">Podle telefonu</button>
+            <button type="button" data-theme-val="light">Světlý</button>
+            <button type="button" data-theme-val="dark">Tmavý</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Moje sporty</h2>
+      <div class="list-edit" id="sport-list"></div>
+      <form id="sport-add" class="row" style="margin-top:12px;flex-wrap:wrap">
+        <div class="field" style="flex:1 1 160px"><input id="sport-new" placeholder="Přidat sport, např. Judo" maxlength="24" aria-label="Nový sport" /></div>
+        <button class="btn" type="submit">Přidat</button>
+      </form>
+    </div>
+
+    <div class="card" id="cloud-card">
+      <h2>Google Disk</h2>
+      <div id="cloud-on" hidden>
+        <p class="small" style="margin:0 0 12px">Každý trénink se hned ukládá do tabulky Google na tvém Disku. Uvidíš ji i v aplikaci Tabulky a můžeš v ní cokoliv opravit ručně. Změny z tabulky se v deníku objeví po znovuotevření.</p>
+        <div id="cloud-bad" class="banner warn" hidden style="margin-bottom:12px"><div><strong>Odkaz už neplatí</strong>Ve skriptu se změnil tajný kód. Spusť znovu funkci odkazProTelefon a nový odkaz otevři v telefonu.</div></div>
+        <div class="btn-row">
+          <a class="btn primary" id="sheet-link" href="#" target="_blank" rel="noopener">Otevřít tabulku</a>
+          <button class="btn" type="button" id="btn-reload">Načíst znovu z Disku</button>
+        </div>
+        <button class="btn ghost block" type="button" id="btn-disconnect" style="margin-top:6px">Odpojit Google Disk</button>
+      </div>
+      <form id="cloud-off" hidden>
+        <p class="small" style="margin:0 0 12px">Teď se tréninky ukládají jen v tomhle telefonu. Připoj Google Disk podle návodu a budou v bezpečí v tabulce Google.</p>
+        <div class="field"><label for="conn-link">Odkaz pro telefon (z funkce odkazProTelefon)</label>
+          <textarea id="conn-link" rows="2" spellcheck="false" placeholder="https://theodorcollino.github.io/BMX474/#pripojit=…"></textarea>
+          <span class="err" id="conn-err" hidden>Tohle nevypadá jako odkaz pro telefon. Zkopíruj celý řádek z protokolu skriptu.</span></div>
+        <button class="btn primary block" type="submit" style="margin-top:10px">Připojit</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Záloha dat</h2>
+      <p class="muted small" style="margin:0 0 12px" id="backup-text">Tréninky jsou uložené jen v tomhle telefonu a prohlížeči. Zálohu si ulož třeba na Google Disk. Obnovíš z ní deník i na jiném telefonu.</p>
+      <p class="small" id="last-backup" style="margin:0 0 12px"></p>
+      <div class="btn-row">
+        <button class="btn primary" type="button" id="btn-export">Stáhnout zálohu</button>
+        <button class="btn" type="button" id="btn-copy">Zkopírovat zálohu</button>
+      </div>
+      <div class="btn-row" style="margin-top:10px">
+        <label class="btn" for="import-file" style="flex:1 1 140px">Obnovit ze souboru</label>
+        <button class="btn" type="button" id="btn-paste-toggle">Vložit text zálohy</button>
+      </div>
+      <input type="file" id="import-file" accept=".json,application/json,text/plain" hidden />
+      <div id="paste-box" class="field" style="margin-top:10px" hidden>
+        <label for="paste-text">Sem vlož zkopírovaný text zálohy</label>
+        <textarea id="paste-text" spellcheck="false"></textarea>
+        <button class="btn primary" type="button" id="btn-paste-import">Obnovit z textu</button>
+      </div>
+      <textarea id="copy-fallback" class="field" readonly hidden style="width:100%;min-height:90px;margin-top:10px;border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--surface-alt);font-size:12px"></textarea>
+    </div>
+
+    <div class="card" id="install-card">
+      <h2>Ikona na ploše telefonu</h2>
+      <div id="install-ready" hidden>
+        <p class="small" style="margin:0 0 10px">Deník se pak otevře jako aplikace, bez lišty prohlížeče.</p>
+        <button class="btn primary block" type="button" id="btn-install">Přidat na plochu</button>
+      </div>
+      <div id="install-installed" hidden><p class="small" style="margin:0">Deník už běží jako aplikace z plochy.</p></div>
+      <div id="install-manual">
+        <p class="small" style="margin:0"><strong>iPhone (Safari):</strong></p>
+        <ol class="steps"><li>Dole klepni na ikonu Sdílet (čtvereček se šipkou).</li><li>Vyber „Přidat na plochu“.</li><li>Potvrď „Přidat“.</li></ol>
+        <p class="small" style="margin:12px 0 0"><strong>Android (Chrome):</strong></p>
+        <ol class="steps"><li>Vpravo nahoře klepni na tři tečky.</li><li>Vyber „Přidat na plochu“ nebo „Instalovat aplikaci“.</li></ol>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Smazat všechna data</h2>
+      <p class="muted small" style="margin:0 0 12px">Smaže všechny tréninky i nastavení. Nejdřív si udělej zálohu.</p>
+      <button class="btn danger block" type="button" id="btn-wipe">Smazat všechno</button>
+      <div id="wipe-confirm" hidden style="margin-top:10px">
+        <p class="small" style="margin:0 0 8px"><strong>Opravdu? Smaže se to i v tabulce na Disku.</strong></p>
+        <div class="btn-row"><button class="btn" type="button" id="wipe-no">Ne, nechat</button><button class="btn danger" type="button" id="wipe-yes">Ano, smazat</button></div>
+      </div>
+    </div>
+    <p class="muted small" style="text-align:center;margin:4px 0 0">BMX474 · sportovní deník · verze 3.0</p>
+  </section>
+</main>
+
+<button class="fab" type="button" id="fab" aria-label="Nadiktovat trénink">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+  <span>Nadiktuj trénink</span>
+</button>
+
+<nav class="nav" aria-label="Hlavní menu">
+  <div class="inner">
+    <button type="button" data-tab="home" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg>Přehled</button>
+    <button type="button" data-tab="log">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Deník</button>
+    <button type="button" data-tab="stats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Statistiky</button>
+    <button type="button" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Nastavení</button>
+  </div>
+</nav>
+
+<!-- Panel pro přidání / úpravu tréninku -->
+<div class="scrim" id="sheet-scrim" hidden>
+  <form class="sheet" id="entry-form" role="dialog" aria-modal="true" aria-labelledby="sheet-title" novalidate>
+    <header>
+      <h2 id="sheet-title">Nový trénink</h2>
+      <button type="button" class="icon-btn" id="sheet-close" aria-label="Zavřít">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="body">
+      <div class="field">
+        <label for="f-say">Řekni, co jsi trénoval</label>
+        <div class="dictate">
+          <button type="button" class="mic" id="mic-btn" aria-label="Diktovat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+          </button>
+          <textarea id="f-say" rows="2" placeholder="Třeba: Dneska fotbal hodinu a půl, těžký trénink, cítil jsem se super"></textarea>
+        </div>
+        <span class="muted small" id="say-hint">Klepni na mikrofon a mluv. Nebo použij mikrofon na klávesnici.</span>
+      </div>
+      <div class="understood" id="say-result" hidden></div>
+      <div class="divider">Zkontroluj nebo uprav</div>
+      <div class="field"><span class="label">Sport</span><div class="chips" id="f-sports" role="group" aria-label="Sport"></div></div>
+      <div class="two">
+        <div class="field"><label for="f-date">Datum</label><input type="date" id="f-date" required /></div>
+        <div class="field"><label for="f-dist">Vzdálenost (km)</label><input type="text" inputmode="decimal" id="f-dist" placeholder="nepovinné" /></div>
+      </div>
+      <div class="field">
+        <label for="f-min">Jak dlouho (minuty)</label>
+        <div class="stepper">
+          <button type="button" id="min-minus" aria-label="Ubrat 5 minut">−</button>
+          <input type="number" inputmode="numeric" id="f-min" min="1" max="600" />
+          <button type="button" id="min-plus" aria-label="Přidat 5 minut">+</button>
+        </div>
+        <div class="chips" id="f-min-quick"></div>
+        <span class="err" id="f-min-err" hidden>Zadej délku tréninku v minutách (1 až 600).</span>
+      </div>
+      <div class="field"><span class="label">Jak to bylo náročné</span>
+        <div class="seg" id="f-int" role="group" aria-label="Náročnost">
+          <button type="button" data-v="1">Lehký</button><button type="button" data-v="2">Střední</button><button type="button" data-v="3">Těžký</button>
+        </div>
+      </div>
+      <div class="field"><span class="label">Jak ses cítil</span>
+        <div class="seg mood" id="f-mood" role="group" aria-label="Pocit">
+          <button type="button" data-v="1" aria-label="Špatně">😣</button><button type="button" data-v="2" aria-label="Nic moc">😕</button><button type="button" data-v="3" aria-label="Normálně">🙂</button><button type="button" data-v="4" aria-label="Dobře">😃</button><button type="button" data-v="5" aria-label="Skvěle">🤩</button>
+        </div>
+      </div>
+      <div class="field"><label for="f-note">Poznámka</label><textarea id="f-note" maxlength="500" placeholder="Co se povedlo, co zlepšit, skóre zápasu…"></textarea></div>
+      <button type="button" class="btn danger" id="f-delete" hidden>Smazat trénink</button>
+    </div>
+    <footer>
+      <button type="button" class="btn" id="f-cancel">Zrušit</button>
+      <button type="submit" class="btn primary">Uložit</button>
+    </footer>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-text"></span><button type="button" id="toast-btn" hidden>Vrátit</button></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Konstanty ---------- */
+  var KEY = 'sportovni-denik-tada';
+  var DEFAULT_SPORTS = ['BMX', 'Fotbal', 'Běh', 'Kolo', 'Plavání', 'Posilování', 'Florbal', 'Hokej', 'Tenis', 'Basketbal', 'Lyže'];
+  var ICONS = { 'bmx': '🚲', 'pumptrack': '🚲', 'fotbal': '⚽', 'běh': '🏃', 'kolo': '🚴', 'plavání': '🏊', 'posilování': '🏋️', 'florbal': '🏑', 'hokej': '🏒',
+    'tenis': '🎾', 'basketbal': '🏀', 'lyže': '⛷️', 'volejbal': '🏐', 'házená': '🤾', 'judo': '🥋', 'karate': '🥋', 'box': '🥊',
+    'chůze': '🚶', 'turistika': '🥾', 'brusle': '⛸️', 'snowboard': '🏂', 'golf': '⛳', 'stolní tenis': '🏓', 'badminton': '🏸',
+    'lezení': '🧗', 'gymnastika': '🤸', 'tanec': '💃', 'jóga': '🧘', 'protahování': '🧘', 'skateboard': '🛹', 'veslování': '🚣' };
+  var INT_LABEL = { 1: 'Lehký', 2: 'Střední', 3: 'Těžký' };
+  var MOODS = { 1: '😣', 2: '😕', 3: '🙂', 4: '😃', 5: '🤩' };
+  var DAY_SHORT = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
+  var MONTHS = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
+
+  /* ---------- Úložiště (odolné vůči zákazu localStorage) ---------- */
+  var storageOk = true;
+  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { storageOk = false; return null; } }
+  function lsSet(k, v) { try { window.localStorage.setItem(k, v); return true; } catch (e) { storageOk = false; return false; } }
+  function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+  (function probe() { try { var t = '__t' + Date.now(); localStorage.setItem(t, '1'); localStorage.removeItem(t); } catch (e) { storageOk = false; } })();
+
+  function blankState() {
+    return { v: 2, profile: { name: '', goal: 240, theme: 'auto' }, sports: DEFAULT_SPORTS.slice(), entries: [], lastBackup: null, created: Date.now() };
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function clampInt(n, lo, hi, def) { n = Math.round(Number(n)); return isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def; }
+  function validDate(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(parseDate(s)); }
+
+  // Přijme cokoliv (i starší/cizí formát) a vrátí čistý stav.
+  function normalize(raw) {
+    var s = blankState();
+    if (!raw || typeof raw !== 'object') return s;
+    var p = raw.profile || raw.settings || {};
+    s.profile.name = typeof p.name === 'string' ? p.name.slice(0, 30) : (typeof raw.name === 'string' ? raw.name.slice(0, 30) : '');
+    s.profile.goal = clampInt(p.goal != null ? p.goal : p.weeklyGoal, 30, 3000, 240);
+    s.profile.theme = ['auto', 'light', 'dark'].indexOf(p.theme) >= 0 ? p.theme : 'auto';
+    if (Array.isArray(raw.sports) && raw.sports.length) {
+      s.sports = raw.sports.filter(function (x) { return typeof x === 'string' && x.trim(); }).map(function (x) { return x.trim().slice(0, 24); });
+    }
+    var list = Array.isArray(raw.entries) ? raw.entries : (Array.isArray(raw.trainings) ? raw.trainings : (Array.isArray(raw) ? raw : []));
+    s.entries = list.map(function (e) {
+      if (!e || typeof e !== 'object') return null;
+      var date = validDate(e.date) ? e.date : (e.date ? toISO(new Date(e.date)) : null);
+      if (!date || !validDate(date)) return null;
+      var dist = parseFloat(String(e.distance != null ? e.distance : (e.km != null ? e.km : '')).replace(',', '.'));
+      return {
+        id: typeof e.id === 'string' && e.id ? e.id : uid(),
+        date: date,
+        sport: (typeof e.sport === 'string' && e.sport.trim() ? e.sport.trim() : (e.type || 'Jiné')).toString().slice(0, 24),
+        minutes: clampInt(e.minutes != null ? e.minutes : e.duration, 1, 600, 30),
+        distance: isFinite(dist) && dist > 0 ? Math.round(dist * 100) / 100 : null,
+        intensity: clampInt(e.intensity, 1, 3, 2),
+        mood: e.mood == null ? null : clampInt(e.mood, 1, 5, 3),
+        note: typeof e.note === 'string' ? e.note.slice(0, 500) : '',
+        created: Number(e.created) || Date.now()
+      };
+    }).filter(Boolean);
+    s.lastBackup = Number(raw.lastBackup) || null;
+    s.created = Number(raw.created) || Date.now();
+    return s;
+  }
+
+  function load() {
+    var txt = lsGet(KEY);
+    if (txt) { try { return normalize(JSON.parse(txt)); } catch (e) {
+      // poškozená data neztratíme: uschováme je bokem
+      lsSet(KEY + '-poskozeno-' + Date.now(), txt);
+    } }
+    return blankState();
+  }
+  var state = load();
+  var saveTimer = null;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, 150);
+  }
+  function saveNow() {
+    clearTimeout(saveTimer);
+    var ok = lsSet(KEY, JSON.stringify(state));
+    if (!ok) storageOk = false;
+    $('storage-banner').hidden = storageOk || CLOUD;
+  }
+  window.addEventListener('pagehide', saveNow);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveNow(); });
+  // Změna v jiné záložce
+  window.addEventListener('storage', function (e) { if (e.key === KEY && e.newValue) { try { state = normalize(JSON.parse(e.newValue)); renderAll(); } catch (x) {} } });
+  // Požádat prohlížeč, ať data nemaže při nedostatku místa
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
+
+  /* ---------- Google Disk ----------
+     Aplikace posílá každou změnu skriptu Code.gs (Google Apps Script) v účtu
+     majitele, který ji zapíše do tabulky na Disku. Spojení = adresa skriptu
+     + tajný kód; obojí přijde v odkazu „…/BMX474/#pripojit=ADRESA~KOD“.
+     Když není signál, změny počkají ve frontě v telefonu a odešlou se později. */
+  var CKEY = KEY + '-disk';
+  var QKEY = KEY + '-fronta';
+  var queue = []; try { queue = JSON.parse(lsGet(QKEY) || '[]') || []; } catch (e) { queue = []; }
+  function parseConnLink(text) {
+    var m = String(text || '').match(/pripojit=([^~\s]+)~([A-Za-z0-9]{16,})/);
+    if (!m) return null;
+    var url = decodeURIComponent(m[1]);
+    if (!/^https:\/\/script\.google\.com\/[^\s]+\/exec$/.test(url)) return null;
+    return { url: url, kod: m[2] };
+  }
+  function connLink(c) { return location.href.split('#')[0] + '#pripojit=' + encodeURIComponent(c.url) + '~' + c.kod; }
+  var conn = null;
+  try { conn = JSON.parse(lsGet(CKEY) || 'null'); } catch (e) { conn = null; }
+  var fromHash = parseConnLink(location.hash);
+  // Jiná tabulka než dosud (např. předání telefonu): data z té staré sem nepřenášet
+  function switchingAccount(c) { return conn && c && conn.url !== c.url; }
+  function resetLocal() { state = blankState(); queue = []; lsSet(QKEY, '[]'); saveNow(); }
+  if (fromHash) { if (switchingAccount(fromHash)) resetLocal(); conn = fromHash; lsSet(CKEY, JSON.stringify(conn)); }
+  // Odkaz necháme v adrese, aby ho převzala i ikona „Přidat na plochu“
+  if (conn && !fromHash) { try { history.replaceState(null, '', connLink(conn)); } catch (e) {} }
+  var CLOUD = !!conn;
+  var badCode = false;
+  var busy = false, retryTimer = null, sheetUrl = '';
+  function gcall(fn, arg) {
+    // text/plain = jednoduchý požadavek, který Google Apps Script přijme z jiné domény
+    return fetch(conn.url, {
+      method: 'POST', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ kod: conn.kod, akce: fn, data: arg === undefined ? null : arg })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.ok) { badCode = false; return j.data; }
+      if (j && j.chyba === 'spatny-kod') { badCode = true; renderSettings(); }
+      throw new Error(j && j.chyba || 'chyba');
+    });
+  }
+  function setSync(kind) {
+    if (!CLOUD) return;
+    var el = $('sync'); el.hidden = false; el.className = 'sync' + (kind === 'ok' ? '' : ' ' + kind);
+    $('sync-text').textContent = kind === 'busy' ? 'Ukládám…' : kind === 'err' ? (badCode ? 'Odpojeno' : 'Čeká na signál') : 'Na Disku';
+  }
+  function push(fn, arg) {
+    saveNow();
+    if (!CLOUD) return;
+    // nastavení stačí poslat poslední verzi
+    if (fn === 'saveSettings') queue = queue.filter(function (q) { return q.fn !== 'saveSettings'; });
+    if (fn === 'replaceAll') queue = [];
+    queue.push({ fn: fn, arg: arg });
+    lsSet(QKEY, JSON.stringify(queue));
+    flush();
+  }
+  function flush() {
+    if (!CLOUD || busy) return;
+    if (!queue.length) { setSync('ok'); return; }
+    busy = true; setSync('busy');
+    var job = queue[0];
+    gcall(job.fn, job.arg).then(function () {
+      queue.shift(); lsSet(QKEY, JSON.stringify(queue)); busy = false; flush();
+    }, function () {
+      busy = false; setSync('err');
+      clearTimeout(retryTimer); if (!badCode) retryTimer = setTimeout(flush, 20000);
+    });
+  }
+  function settingsPayload() { return { profile: state.profile, sports: state.sports, lastBackup: state.lastBackup }; }
+  var settingsTimer = null;
+  function pushSettings(now) {
+    saveNow();
+    clearTimeout(settingsTimer);
+    if (now) push('saveSettings', settingsPayload());
+    else settingsTimer = setTimeout(function () { push('saveSettings', settingsPayload()); }, 700);
+  }
+  function loadFromCloud(showToast) {
+    if (!CLOUD) return;
+    if (queue.length) { flush(); if (showToast) toast('Nejdřív se odesílají neuložené změny'); return; }
+    setSync('busy');
+    gcall('getData').then(function (data) {
+      if (queue.length) { flush(); return; }
+      sheetUrl = data && data.sheetUrl || '';
+      var fresh = normalize(data);
+      var bylPripojen = lsGet(KEY + '-byl-pripojen') === '1';
+      lsSet(KEY + '-byl-pripojen', '1');
+      if (!fresh.entries.length && state.entries.length && !(data && data.initialized) && !bylPripojen) {
+        // první spuštění s Diskem: nahrát to, co už je v telefonu
+        push('replaceAll', state);
+      } else {
+        state = fresh; saveNow();
+      }
+      renderAll(); setSync('ok');
+      if (showToast) toast('Načteno z Google Disku');
+    }, function (err) {
+      setSync('err');
+      toast(badCode ? 'Odkaz na Google Disk už neplatí. Vlož nový v Nastavení.' : 'Google Disk teď nejde načíst. Ukazuju data uložená v telefonu.');
+      clearTimeout(retryTimer); if (!badCode) retryTimer = setTimeout(function () { loadFromCloud(false); }, 20000);
+    });
+  }
+
+  /* ---------- Pomocné funkce ---------- */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function toISO(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); } // místní datum, ne UTC
+  function parseDate(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function today() { return toISO(new Date()); }
+  function addDays(iso, n) { var d = parseDate(iso); d.setDate(d.getDate() + n); return toISO(d); }
+  function weekStart(iso) { var d = parseDate(iso); var wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return toISO(d); }
+  function plural(n, one, few, many) { var a = Math.abs(n); return a === 1 ? one : (a >= 2 && a <= 4 ? few : many); }
+  function fmtMin(m) { if (m < 60) return m + ' min'; var h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' min' : ''); }
+  function fmtNum(n) { return n.toLocaleString('cs-CZ', { maximumFractionDigits: 1 }); }
+  function fmtDate(iso) {
+    var t = today();
+    if (iso === t) return 'Dnes';
+    if (iso === addDays(t, -1)) return 'Včera';
+    var d = parseDate(iso);
+    var s = DAY_SHORT[d.getDay()] + ' ' + d.getDate() + '. ' + (d.getMonth() + 1) + '.';
+    if (d.getFullYear() !== new Date().getFullYear()) s += ' ' + d.getFullYear();
+    return s;
+  }
+  function icon(sport) { return ICONS[String(sport).toLowerCase()] || '🏅'; }
+  function sorted() { return state.entries.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.created - a.created; }); }
+  function sumMin(list) { return list.reduce(function (s, e) { return s + e.minutes; }, 0); }
+
+  function streak() {
+    var days = {}; state.entries.forEach(function (e) { days[e.date] = 1; });
+    var d = today();
+    if (!days[d]) d = addDays(d, -1); // série platí, i když dnes ještě nebyl trénink
+    var n = 0; while (days[d]) { n++; d = addDays(d, -1); }
+    return n;
+  }
+
+  /* ---------- Motiv ---------- */
+  function applyTheme() {
+    var t = state.profile.theme;
+    if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', t);
+    var dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', dark ? '#162033' : '#ffffff');
+    document.querySelectorAll('#theme-seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.themeVal === t)); });
+  }
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) {}
+
+  /* ---------- Vykreslení ---------- */
+  function entryHTML(e) {
+    var sub = [fmtDate(e.date)];
+    if (e.distance) sub.push(fmtNum(e.distance) + ' km');
+    if (e.mood) sub.push(MOODS[e.mood]);
+    if (e.note) sub.push(e.note);
+    return '<button type="button" class="entry" data-id="' + esc(e.id) + '">' +
+      '<span class="ico" aria-hidden="true">' + icon(e.sport) + '</span>' +
+      '<span class="main"><span class="t" style="display:block">' + esc(e.sport) + '</span><span class="s" style="display:block">' + esc(sub.join(' · ')) + '</span></span>' +
+      '<span class="r"><span class="min num" style="display:block">' + fmtMin(e.minutes) + '</span><span class="pill i' + e.intensity + '">' + INT_LABEL[e.intensity] + '</span></span>' +
+      '</button>';
+  }
+  function emptyHTML(title, text, withBtn) {
+    return '<div class="empty"><div class="art"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 5 13.5h6L9.5 22 19 10h-6.2z" fill="var(--primary)"/></svg></div>' +
+      '<h2>' + title + '</h2><p>' + text + '</p>' + (withBtn ? '<button type="button" class="btn primary" data-add>Přidat trénink</button>' : '') + '</div>';
+  }
+  function barsHTML(items, highlightLast) {
+    var max = Math.max.apply(null, items.map(function (i) { return i.v; }).concat([1]));
+    return items.map(function (it, idx) {
+      var h = it.v ? Math.max(4, Math.round(it.v / max * 100)) : 3;
+      var cls = 'b' + (it.v ? '' : ' zero') + (highlightLast && idx === items.length - 1 && it.v ? ' today' : '');
+      return '<div class="col"><div class="' + cls + '" style="height:' + h + '%" title="' + esc(it.title) + '">' +
+        (it.v ? '<span class="val num">' + it.v + '</span>' : '') + '</div><span class="lbl">' + esc(it.l) + '</span></div>';
+    }).join('');
+  }
+
+  function renderHeader() {
+    var n = state.profile.name;
+    $('hdr-title').textContent = n ? 'BMX474 · ' + n : 'BMX474';
+    var t = today(), c = state.entries.filter(function (e) { return e.date === t; }).length;
+    $('hdr-sub').textContent = c ? 'Dnes ' + c + ' ' + plural(c, 'trénink', 'tréninky', 'tréninků') + ', jen tak dál' : 'Zapiš si každý trénink';
+    document.title = 'BMX474';
+  }
+
+  function renderHome() {
+    $('welcome').hidden = !!state.profile.name;
+    var t = today(), ws = weekStart(t);
+    var week = state.entries.filter(function (e) { return e.date >= ws && e.date <= addDays(ws, 6); });
+    var wm = sumMin(week), goal = state.profile.goal;
+    var pct = Math.round(wm / goal * 100);
+    $('ring-pct').textContent = pct + ' %';
+    $('ring-bar').setAttribute('stroke-dashoffset', String(314.16 * (1 - Math.min(1, wm / goal))));
+    $('ring').classList.toggle('done', wm >= goal);
+    $('week-min').textContent = fmtMin(wm);
+    $('week-goal-text').textContent = wm >= goal ? 'Cíl ' + fmtMin(goal) + ' splněn. Super!' : 'z cíle ' + fmtMin(goal) + ', zbývá ' + fmtMin(goal - wm);
+
+    var st = streak();
+    $('st-streak').textContent = st; $('st-streak-l').textContent = plural(st, 'den', 'dny', 'dní') + ' v řadě';
+    $('st-week-count').textContent = week.length; $('st-week-count-l').textContent = plural(week.length, 'trénink', 'tréninky', 'tréninků') + ' za týden';
+    var tot = state.entries.length;
+    $('st-total').textContent = tot; $('st-total-l').textContent = plural(tot, 'trénink', 'tréninky', 'tréninků') + ' celkem';
+
+    var items = [];
+    for (var i = 6; i >= 0; i--) {
+      var d = addDays(t, -i);
+      var v = sumMin(state.entries.filter(function (e) { return e.date === d; }));
+      items.push({ v: v, l: i === 0 ? 'Dnes' : DAY_SHORT[parseDate(d).getDay()], title: fmtDate(d) + ': ' + v + ' min' });
+    }
+    $('bars7').innerHTML = barsHTML(items, true);
+
+    var rec = sorted().slice(0, 3);
+    $('recent').innerHTML = rec.length ? rec.map(entryHTML).join('') :
+      emptyHTML('Zatím žádný trénink', 'Klepni na oranžové tlačítko a řekni třeba: „Dneska fotbal hodinu a půl.“ Tady pak uvidíš minuty, sérii dní a týdenní cíl.', true);
+
+    var needBackup = !CLOUD && tot >= 5 && (!state.lastBackup || Date.now() - state.lastBackup > 30 * 864e5);
+    $('backup-hint').hidden = !needBackup;
+    if (needBackup && state.lastBackup) $('backup-hint-text').textContent = 'Poslední záloha je starší než měsíc. Zálohuj, ať o tréninky nepřijdeš.';
+  }
+
+  var filter = 'all';
+  function renderLog() {
+    var used = {}; state.entries.forEach(function (e) { used[e.sport] = (used[e.sport] || 0) + 1; });
+    var sports = Object.keys(used).sort(function (a, b) { return used[b] - used[a]; });
+    if (filter !== 'all' && !used[filter]) filter = 'all';
+    $('filter-chips').innerHTML = sports.length < 2 ? '' :
+      ['all'].concat(sports).map(function (s) {
+        return '<button type="button" class="chip" data-filter="' + esc(s) + '" aria-pressed="' + (filter === s) + '">' + (s === 'all' ? 'Vše' : icon(s) + ' ' + esc(s)) + '</button>';
+      }).join('');
+    $('filter-chips').hidden = sports.length < 2;
+    var list = sorted().filter(function (e) { return filter === 'all' || e.sport === filter; });
+    if (!list.length) { $('log-list').innerHTML = emptyHTML('Deník je prázdný', 'Každý zapsaný trénink se objeví tady, seřazený podle měsíců.', true); return; }
+    var html = '', cur = '';
+    var groups = {};
+    list.forEach(function (e) { var k = e.date.slice(0, 7); (groups[k] = groups[k] || []).push(e); });
+    Object.keys(groups).sort().reverse().forEach(function (k) {
+      var g = groups[k], d = parseDate(k + '-01');
+      html += '<div class="month"><h3>' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + '</h3><span class="muted small num">' +
+        g.length + ' ' + plural(g.length, 'trénink', 'tréninky', 'tréninků') + ' · ' + fmtMin(sumMin(g)) + '</span></div>';
+      html += g.map(entryHTML).join('');
+    });
+    $('log-list').innerHTML = html;
+  }
+
+  function renderStats() {
+    var t = today(), ws = weekStart(t), items = [], met = 0;
+    for (var i = 7; i >= 0; i--) {
+      var s = addDays(ws, -7 * i), e = addDays(s, 6);
+      var v = sumMin(state.entries.filter(function (x) { return x.date >= s && x.date <= e; }));
+      if (v >= state.profile.goal) met++;
+      var sd = parseDate(s);
+      items.push({ v: v, l: i === 0 ? 'Teď' : sd.getDate() + '.' + (sd.getMonth() + 1) + '.', title: 'Týden od ' + sd.getDate() + '. ' + (sd.getMonth() + 1) + '.: ' + v + ' min' });
+    }
+    $('bars8').innerHTML = barsHTML(items, true);
+    $('goal-weeks').textContent = 'Týdenní cíl (' + fmtMin(state.profile.goal) + ') splněn v ' + met + ' z 8 týdnů. Popisky jsou pondělí daného týdne.';
+
+    var by = {}; state.entries.forEach(function (e) { var b = by[e.sport] = by[e.sport] || { m: 0, n: 0, km: 0 }; b.m += e.minutes; b.n++; b.km += e.distance || 0; });
+    var keys = Object.keys(by).sort(function (a, b) { return by[b].m - by[a].m; });
+    var total = sumMin(state.entries) || 1;
+    $('by-sport').innerHTML = keys.length ? keys.map(function (k) {
+      var b = by[k];
+      return '<div class="sport-row"><span style="font-size:22px" aria-hidden="true">' + icon(k) + '</span>' +
+        '<div style="min-width:0"><div class="row"><strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(k) + '</strong>' +
+        '<span class="muted small num">' + b.n + '×' + (b.km ? ' · ' + fmtNum(b.km) + ' km' : '') + '</span></div>' +
+        '<div class="meter"><i style="width:' + Math.round(b.m / total * 100) + '%"></i></div></div>' +
+        '<span class="num" style="font-weight:700;text-align:right">' + fmtMin(b.m) + '</span></div>';
+    }).join('') : '<p class="muted" style="margin:0">Až zapíšeš tréninky, uvidíš tady, kolik času dáváš kterému sportu.</p>';
+
+    var all = state.entries;
+    var longest = all.reduce(function (m, e) { return !m || e.minutes > m.minutes ? e : m; }, null);
+    var far = all.filter(function (e) { return e.distance; }).reduce(function (m, e) { return !m || e.distance > m.distance ? e : m; }, null);
+    var km = all.reduce(function (s, e) { return s + (e.distance || 0); }, 0);
+    var days = {}; all.forEach(function (e) { days[e.date] = 1; });
+    var best = 0, run = 0, prev = null;
+    Object.keys(days).sort().forEach(function (d) { run = prev && addDays(prev, 1) === d ? run + 1 : 1; best = Math.max(best, run); prev = d; });
+    var rows = [
+      ['Celkový čas', fmtMin(sumMin(all))],
+      ['Počet tréninků', String(all.length)],
+      ['Nejdelší trénink', longest ? fmtMin(longest.minutes) + ' (' + longest.sport + ')' : '–'],
+      ['Nejdelší vzdálenost', far ? fmtNum(far.distance) + ' km (' + far.sport + ')' : '–'],
+      ['Kilometrů celkem', km ? fmtNum(km) + ' km' : '–'],
+      ['Nejdelší série', best ? best + ' ' + plural(best, 'den', 'dny', 'dní') : '–']
+    ];
+    $('totals').innerHTML = rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd class="num">' + esc(r[1]) + '</dd>'; }).join('');
+  }
+
+  function renderSettings() {
+    if (document.activeElement !== $('set-name')) $('set-name').value = state.profile.name;
+    if (document.activeElement !== $('set-goal')) $('set-goal').value = state.profile.goal;
+    $('goal-hint').textContent = 'To je asi ' + fmtMin(Math.round(state.profile.goal / 7)) + ' denně.';
+    $('sport-list').innerHTML = state.sports.map(function (s, i) {
+      return '<span class="chip">' + icon(s) + ' ' + esc(s) + '<button type="button" data-del-sport="' + i + '" aria-label="Odebrat ' + esc(s) + '">×</button></span>';
+    }).join('');
+    $('cloud-on').hidden = !CLOUD; $('cloud-off').hidden = CLOUD; $('cloud-bad').hidden = !badCode;
+    $('backup-text').textContent = 'Tréninky jsou uložené jen v tomhle telefonu a prohlížeči. Zálohu si ulož třeba na Google Disk. Obnovíš z ní deník i na jiném telefonu.';
+    if (CLOUD) {
+      $('backup-text').textContent = 'Tréninky jsou v bezpečí na Google Disku. Záloha do souboru se hodí, když chceš deník přenést jinam.';
+      if (sheetUrl) $('sheet-link').href = sheetUrl;
+      $('sheet-link').hidden = !sheetUrl;
+    }
+    $('last-backup').textContent = state.lastBackup ? 'Poslední záloha: ' + new Date(state.lastBackup).toLocaleDateString('cs-CZ') : 'Zatím žádná záloha.';
+    applyTheme();
+  }
+
+  function renderAll() { renderHeader(); renderHome(); renderLog(); renderStats(); renderSettings(); $('storage-banner').hidden = storageOk || CLOUD; }
+
+  /* ---------- Navigace ---------- */
+  var VIEWS = ['home', 'log', 'stats', 'settings'];
+  var current = 'home';
+  function go(tab) {
+    if (VIEWS.indexOf(tab) < 0) tab = 'home';
+    current = tab;
+    VIEWS.forEach(function (v) { $('view-' + v).hidden = v !== tab; });
+    document.querySelectorAll('.nav button').forEach(function (b) { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    $('fab').hidden = tab === 'settings';
+    window.scrollTo(0, 0);
+  }
+  document.querySelector('.nav').addEventListener('click', function (e) { var b = e.target.closest('button[data-tab]'); if (b) go(b.dataset.tab); });
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var g = t.closest('[data-go]'); if (g) { go(g.dataset.go); return; }
+    if (t.closest('[data-add]')) { openSheet(null); return; }
+    var en = t.closest('.entry[data-id]'); if (en) { openSheet(en.dataset.id); return; }
+    var f = t.closest('[data-filter]'); if (f) { filter = f.dataset.filter; renderLog(); return; }
+    var ds = t.closest('[data-del-sport]'); if (ds) {
+      var i = +ds.dataset.delSport; var name = state.sports[i];
+      state.sports.splice(i, 1); pushSettings(true); renderSettings();
+      toast('Sport „' + name + '“ odebrán z nabídky', function () { state.sports.splice(i, 0, name); pushSettings(true); renderSettings(); });
+    }
+  });
+  $('fab').addEventListener('click', function () { openSheet(null); });
+
+  /* ---------- Toast s možností vrátit ---------- */
+  var toastTimer;
+  function toast(msg, undo) {
+    $('toast-text').textContent = msg;
+    var b = $('toast-btn'); b.hidden = !undo;
+    b.onclick = function () { if (undo) undo(); $('toast').hidden = true; };
+    $('toast').hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { $('toast').hidden = true; }, undo ? 6000 : 2600);
+  }
+
+  /* ---------- Porozumění diktované větě ----------
+     Z věty typu „Dneska fotbal hodinu a půl, těžký, cítil jsem se super“
+     vytáhne sport, délku, vzdálenost, datum, náročnost a pocit.
+     Nové sporty nebo slova přidáš do SPORT_SLOVA a do seznamů níže. */
+  var SPORT_SLOVA = [
+    // [název sportu, slova (bez háčků a čárek, malými písmeny)]; pořadí rozhoduje při shodě
+    ['BMX', /\bbmx|\bbemix|\bb m x\b|\bbe ?em ?iks|\bpumptrack|\bpump track|\bskatepark|\bdirt/],
+    ['Lyže', /\blyz|\bbezk|\bsjezd/],
+    ['Stolní tenis', /\bstolni tenis|\bping/],
+    ['Fotbal', /\bfotb|\bkopan|\bfotak/],
+    ['Florbal', /\bflorb/],
+    ['Hokej', /\bhokej/],
+    ['Tenis', /\btenis/],
+    ['Basketbal', /\bbasket|\bkosik/],
+    ['Volejbal', /\bvolej/],
+    ['Házená', /\bhazen/],
+    ['Plavání', /\bplav|\bbazen|\bkraul/],
+    ['Kolo', /\bna kole\b|\bkolo\b|\bkola\b|\bcykl|\bbike|\bmtb\b/],
+    ['Posilování', /\bposil|\bfitk|\bgym\b|\bgymu|\bposilov|\bkliky|\bdrep|\bcink|\bbench|\bsilov/],
+    ['Běh', /\bbeh|\bbez(el|ela|eli|et|im|ime|ec|ecky|ecke)\b|\bbezel|\bjogg|\bvyklus/],
+    ['Brusle', /\brusl/],
+    ['Turistika', /\bturist|\bvylet|\bpochod/],
+    ['Chůze', /\bchuz|\bprochaz/],
+    ['Judo', /\bjud/], ['Karate', /\bkarat/], ['Box', /\bbox/],
+    ['Tanec', /\btanc|\btanec/], ['Gymnastika', /\bgymnast/], ['Lezení', /\blez|\bboulder|\bstena\b/],
+    ['Badminton', /\bbadm/], ['Jóga', /\bjog[auy]?\b/], ['Protahování', /\bprotah|\bstrec/],
+    ['Skateboard', /\bskate/], ['Snowboard', /\bsnowb/], ['Golf', /\bgolf/]
+  ];
+  var NAROCNOST_SLOVA = [
+    [3, /tezk|narocn|makack|drina|drsn|vycerp|znicen|zabil|zabrat|na krev|intenzivn|hardcore|na doraz/],
+    [1, /lehk|lehc|lehou|v klidu|volny|volnej|pohodov|regener|na pohodu|vyklus|zlehka/],
+    [2, /stredn|normaln|bezn/]
+  ];
+  var POCIT_SLOVA = [
+    [1, /spatn|hrozn|bolel|bolest|zran|strasn|otras|nechutn/],
+    [2, /nic moc|unaven|slaby|slabe|tak nic|nebavil/],
+    [5, /skvel|super|parad|bomba|vyborn|perfekt|nejlep|uzasn|bozi|bomb|luxus/],
+    [4, /dobr|fajn|bavil/],
+    [3, /ujde|v pohode|\bok\b|\bokej|docela|normal/]
+  ];
+  var CISLA = { nula: 0, jedna: 1, jeden: 1, jednu: 1, jedno: 1, jednou: 1, dva: 2, dve: 2, dvou: 2, tri: 3, trech: 3, ctyri: 4, ctyrech: 4,
+    pet: 5, peti: 5, sest: 6, sesti: 6, sedm: 7, osm: 8, devet: 9, deset: 10, deseti: 10, jedenact: 11, dvanact: 12, trinact: 13,
+    ctrnact: 14, patnact: 15, sestnact: 16, sedmnact: 17, osmnact: 18, devatenact: 19, dvacet: 20, dvaceti: 20, tricet: 30, triceti: 30,
+    ctyricet: 40, padesat: 50, sedesat: 60, sedmdesat: 70, osmdesat: 80, devadesat: 90, sto: 100 };
+  var DNY = { pondeli: 1, utery: 2, ctvrtek: 4, ctvrtk: 4, patek: 5, sobotu: 6, sobota: 6, nedeli: 0, nedele: 0, stredu: 3, streda: 3 };
+
+  function bezDiakritiky(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function slovaNaCisla(t) {
+    // „pětadvacet“ → 25
+    t = t.replace(/\b(jedn|dva|tri|ctyri|pet|sest|sedm|osm|devet)a(dvacet|tricet|ctyricet|padesat|sedesat|sedmdesat|osmdesat|devadesat)\b/g, function (m, u, d) {
+      return String(CISLA[d] + (u === 'jedn' ? 1 : CISLA[u]));
+    });
+    var tok = t.split(/(\s+)/), out = [];
+    for (var i = 0; i < tok.length; i++) {
+      var w = tok[i];
+      if (!(w in CISLA)) { out.push(w); continue; }
+      var n = CISLA[w], j = i;
+      // „sto dvacet pět“, „dvacet pět“
+      while (j + 2 < tok.length && tok[j + 2] in CISLA) {
+        var nx = CISLA[tok[j + 2]];
+        if ((n >= 100 && nx < 100) || (n >= 20 && n % 10 === 0 && n < 100 && nx < 10 && nx > 0)) { n += nx; j += 2; } else break;
+      }
+      out.push(String(n)); i = j;
+    }
+    return out.join('');
+  }
+  function cislo(s) { return parseFloat(String(s).replace(',', '.')); }
+
+  function rozumej(text, mojeSporty) {
+    var r = { sport: null, minutes: null, distance: null, date: null, intensity: null, mood: null };
+    if (!text || !text.trim()) return r;
+    var t = ' ' + slovaNaCisla(bezDiakritiky(text)).replace(/(\d)\s*,\s*(\d)/g, '$1.$2') + ' ';
+
+    // Skóre zápasu („vyhráli jsme 5:3“) nepleteme s časem
+    t = t.replace(/\b\d{1,2}\s*:\s*\d(?!\d)/g, ' ');
+
+    // Vzdálenost
+    t = t.replace(/(\d+(?:\.\d+)?)\s*(?:km|kilometr\w*|kilak\w*|kilac\w*)(\s+a\s+pul)?/, function (m, n, pul) {
+      r.distance = cislo(n) + (pul ? 0.5 : 0); return ' ';
+    });
+    if (r.distance == null) t = t.replace(/\bpul\s+(?:km|kilometr\w*)/, function () { r.distance = 0.5; return ' '; });
+    if (r.distance == null) t = t.replace(/(\d+)\s*(?:m|metr\w*)\b/, function (m, n) { r.distance = cislo(n) / 1000; return ' '; });
+
+    // Délka
+    var min = 0, nasel = false;
+    function pridej(m) { min += m; nasel = true; return ' '; }
+    t = t.replace(/\bpul\s+druhe\s+hodin\w*/, function () { return pridej(90); });
+    t = t.replace(/\b3\s+ctvrte\s+(?:na\s+\S+\s+)?hodin\w*/, function () { return pridej(45); });
+    t = t.replace(/\bctvrt\s+hodin\w*/, function () { return pridej(15); });
+    t = t.replace(/(\d+)\s+a\s+pul\s+hodin\w*/, function (m, n) { return pridej(+n * 60 + 30); });
+    t = t.replace(/\bpul\s+hodin\w*/, function () { return pridej(30); });
+    t = t.replace(/(\d+(?:\.\d+)?)\s*(?:h\b|hod\b|hodin\w*|hodk\w*)(\s+a\s+pul)?/, function (m, n, pul) { return pridej(Math.round(cislo(n) * 60) + (pul ? 30 : 0)); });
+    t = t.replace(/\bhodin(?:u|a|ka|ku|ky|ovy|ovej|ovy)?\b(\s+a\s+pul)?/, function (m, pul) { return pridej(60 + (pul ? 30 : 0)); });
+    t = t.replace(/(\d+)\s*(?:min\w*|minut\w*)\b/, function (m, n) { return pridej(parseInt(n, 10)); });
+    t = t.replace(/(\d{1,2}):(\d{2})\s*(?:hod\w*)?/, function (m, h, mm) { return nasel ? m : pridej(+h * 60 + +mm); });
+    if (nasel && min > 0) r.minutes = Math.min(600, min);
+
+    // Datum
+    var dnes = today();
+    if (/\bpredevcir/.test(t)) r.date = addDays(dnes, -2);
+    else if (/\bvcer/.test(t)) r.date = addDays(dnes, -1);
+    else if (/\bdnes|\bdneska|\bdneskaj/.test(t)) r.date = dnes;
+    else {
+      var md = t.match(/\b(?:v|ve|minuly|minulou|minule)\s+(pondeli|utery|stredu|ctvrtek|patek|sobotu|nedeli)\b/);
+      if (md) { var cil = DNY[md[1]], d = parseDate(dnes), krok = (d.getDay() - cil + 7) % 7; r.date = addDays(dnes, -krok); }
+      var mdat = t.match(/\b(\d{1,2})\.\s*(\d{1,2})\.(?:\s*(\d{4}))?/);
+      if (mdat) {
+        var y = mdat[3] ? +mdat[3] : new Date().getFullYear();
+        var iso = y + '-' + pad(+mdat[2]) + '-' + pad(+mdat[1]);
+        if (!mdat[3] && iso > dnes) iso = (y - 1) + iso.slice(4);
+        if (validDate(iso)) r.date = iso;
+      }
+    }
+
+    // Sport: vyhraje ten, který zazněl nejdřív
+    var best = null, bestIdx = 1e9;
+    var vlastni = (mojeSporty || []).map(function (s) {
+      var n = bezDiakritiky(s); return [s, new RegExp('\\b' + n.slice(0, Math.max(4, n.length - 2)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))];
+    });
+    vlastni.concat(SPORT_SLOVA).forEach(function (p) {
+      var m = p[1].exec(t); if (m && m.index < bestIdx) { bestIdx = m.index; best = p[0]; }
+    });
+    if (best) {
+      // když má uživatel sport v seznamu pod jiným zápisem, použij jeho zápis
+      var b = bezDiakritiky(best);
+      (mojeSporty || []).forEach(function (s) { if (bezDiakritiky(s) === b) best = s; });
+      r.sport = best;
+    }
+
+    NAROCNOST_SLOVA.some(function (p) { if (p[1].test(t)) { r.intensity = p[0]; return true; } });
+    POCIT_SLOVA.some(function (p) { if (p[1].test(t)) { r.mood = p[0]; return true; } });
+    return r;
+  }
+
+  /* ---------- Formulář tréninku ---------- */
+  var editing = null, form = { sport: '', intensity: 2, mood: null };
+  var lastFocus = null;
+  function sportsForForm(selected) {
+    var list = state.sports.slice();
+    // často používané sporty dopředu
+    var used = {}; state.entries.forEach(function (e) { used[e.sport] = (used[e.sport] || 0) + 1; });
+    list.sort(function (a, b) { return (used[b] || 0) - (used[a] || 0); });
+    if (selected && list.indexOf(selected) < 0) list.unshift(selected);
+    list.push('Jiné');
+    return list.filter(function (s, i) { return list.indexOf(s) === i; });
+  }
+  function renderFormSports() {
+    $('f-sports').innerHTML = sportsForForm(form.sport).map(function (s) {
+      return '<button type="button" class="chip" data-sport="' + esc(s) + '" aria-pressed="' + (form.sport === s) + '">' + icon(s) + ' ' + esc(s) + '</button>';
+    }).join('');
+  }
+  function setSeg(id, v) { document.querySelectorAll('#' + id + ' button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.v === v)); }); }
+
+  function openSheet(id) {
+    lastFocus = document.activeElement;
+    editing = id ? state.entries.find(function (e) { return e.id === id; }) : null;
+    if (id && !editing) return;
+    var lastSport = sorted()[0];
+    form.sport = editing ? editing.sport : (lastSport ? lastSport.sport : (state.sports[0] || 'Jiné'));
+    form.intensity = editing ? editing.intensity : 2;
+    form.mood = editing ? editing.mood : null;
+    $('sheet-title').textContent = editing ? 'Upravit trénink' : 'Nový trénink';
+    $('f-date').value = editing ? editing.date : today();
+    $('f-date').max = addDays(today(), 1);
+    $('f-min').value = editing ? editing.minutes : (lastSport ? lastSport.minutes : 60);
+    $('f-dist').value = editing && editing.distance ? String(editing.distance).replace('.', ',') : '';
+    $('f-note').value = editing ? editing.note : '';
+    $('f-delete').hidden = !editing;
+    $('f-min-err').hidden = true;
+    renderFormSports(); setSeg('f-int', form.intensity); setSeg('f-mood', form.mood);
+    $('f-min-quick').innerHTML = [15, 30, 45, 60, 90, 120].map(function (m) { return '<button type="button" class="chip" data-min="' + m + '">' + fmtMin(m) + '</button>'; }).join('');
+    $('f-say').value = ''; $('say-result').hidden = true; dictNote = '';
+    $('sheet-scrim').hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (!editing) {
+      // Diktování je hlavní cesta: rovnou poslouchat, jinak otevřít klávesnici (má vlastní mikrofon)
+      if (SR && !speechBroken()) startListening();
+      else { $('f-say').focus(); }
+    } else setTimeout(function () { $('sheet-close').focus(); }, 50);
+  }
+  function closeSheet() {
+    stopListening();
+    $('sheet-scrim').hidden = true; document.body.style.overflow = ''; editing = null;
+    if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {}
+  }
+  $('sheet-close').addEventListener('click', closeSheet);
+  $('f-cancel').addEventListener('click', closeSheet);
+  $('sheet-scrim').addEventListener('click', function (e) { if (e.target === this) closeSheet(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet-scrim').hidden) closeSheet(); });
+
+  /* Diktování: rozpoznávání řeči v prohlížeči, když je k dispozici */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var rec = null, listening = false, sayBase = '', dictNote = '';
+  function speechBroken() { return lsGet(KEY + '-bez-mikrofonu') === '1'; }
+  function setMic(on) { listening = on; $('mic-btn').classList.toggle('on', on); $('mic-btn').setAttribute('aria-label', on ? 'Zastavit diktování' : 'Diktovat');
+    $('say-hint').textContent = on ? 'Poslouchám… mluv, pak klepni na mikrofon nebo počkej.' : 'Klepni na mikrofon a mluv. Nebo použij mikrofon na klávesnici.'; }
+  function keyboardFallback() {
+    $('say-hint').textContent = 'Mikrofon aplikace tady nejde. Klepni do pole a na klávesnici zmáčkni mikrofon (vedle mezerníku).';
+    $('f-say').focus();
+  }
+  function startListening() {
+    if (!SR) { keyboardFallback(); return; }
+    try {
+      rec = new SR(); rec.lang = 'cs-CZ'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+      sayBase = $('f-say').value.trim(); if (sayBase) sayBase += ' ';
+      rec.onresult = function (ev) {
+        var txt = '';
+        for (var i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+        $('f-say').value = sayBase + txt.trim();
+        applyDictation();
+      };
+      rec.onerror = function (ev) {
+        setMic(false);
+        if (/not-allowed|service-not-allowed|audio-capture/.test(ev.error)) { lsSet(KEY + '-bez-mikrofonu', '1'); keyboardFallback(); }
+        else if (ev.error === 'no-speech') $('say-hint').textContent = 'Nic jsem neslyšel. Klepni na mikrofon a zkus to znovu.';
+        else if (ev.error === 'network') { $('say-hint').textContent = 'Diktování potřebuje internet. Zkus mikrofon na klávesnici.'; }
+      };
+      rec.onend = function () { setMic(false); };
+      rec.start(); setMic(true);
+    } catch (e) { setMic(false); keyboardFallback(); }
+  }
+  function stopListening() { if (rec && listening) { try { rec.stop(); } catch (e) {} } setMic(false); }
+  $('mic-btn').addEventListener('click', function () { if (listening) stopListening(); else startListening(); });
+  $('f-say').addEventListener('input', applyDictation);
+
+  function applyDictation() {
+    var ta = $('f-say'); ta.style.height = 'auto'; ta.style.height = Math.min(180, ta.scrollHeight + 2) + 'px';
+    var text = ta.value.trim();
+    var box = $('say-result');
+    if (!text) { box.hidden = true; return; }
+    var r = rozumej(text, state.sports);
+    var got = [], miss = [];
+    if (r.sport) { form.sport = r.sport; renderFormSports(); got.push(icon(r.sport) + ' ' + r.sport); } else miss.push('sport (nechávám ' + form.sport + ')');
+    if (r.minutes) { $('f-min').value = r.minutes; $('f-min-err').hidden = true; got.push(fmtMin(r.minutes)); } else miss.push('délku (řekni třeba „45 minut“)');
+    if (r.distance) { $('f-dist').value = String(r.distance).replace('.', ','); got.push(fmtNum(r.distance) + ' km'); }
+    if (r.date) { $('f-date').value = r.date; } got.push(fmtDate($('f-date').value || today()));
+    if (r.intensity) { form.intensity = r.intensity; setSeg('f-int', form.intensity); got.push(INT_LABEL[r.intensity]); }
+    if (r.mood) { form.mood = r.mood; setSeg('f-mood', form.mood); got.push(MOODS[r.mood]); }
+    // celá věta jde do poznámky (pokud ji mezitím nepřepsal ručně)
+    var note = $('f-note');
+    if (!note.value.trim() || note.value === dictNote) { dictNote = text.charAt(0).toUpperCase() + text.slice(1); note.value = dictNote; }
+    box.innerHTML = '<span>Rozumím: <span class="got">' + esc(got.join(' · ')) + '</span></span>' +
+      (miss.length ? '<span class="miss">Nepoznal jsem ' + esc(miss.join(', ')) + '.</span>' : '<span class="muted">Když to sedí, klepni na Uložit.</span>');
+    box.hidden = false;
+  }
+
+  $('f-sports').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-sport]'); if (!b) return;
+    form.sport = b.dataset.sport;
+    this.querySelectorAll('[data-sport]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+  });
+  $('f-int').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) { form.intensity = +b.dataset.v; setSeg('f-int', form.intensity); } });
+  $('f-mood').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) { var v = +b.dataset.v; form.mood = form.mood === v ? null : v; setSeg('f-mood', form.mood); } });
+  $('f-min-quick').addEventListener('click', function (e) { var b = e.target.closest('[data-min]'); if (b) { $('f-min').value = b.dataset.min; $('f-min-err').hidden = true; } });
+  function bumpMin(d) { var v = clampInt($('f-min').value, 0, 600, 0); v = Math.min(600, Math.max(5, Math.round((v + d) / 5) * 5)); $('f-min').value = v; $('f-min-err').hidden = true; }
+  $('min-minus').addEventListener('click', function () { bumpMin(-5); });
+  $('min-plus').addEventListener('click', function () { bumpMin(5); });
+
+  $('entry-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var min = Math.round(Number($('f-min').value));
+    if (!isFinite(min) || min < 1 || min > 600) { $('f-min-err').hidden = false; $('f-min').focus(); return; }
+    var date = $('f-date').value; if (!validDate(date)) date = today();
+    var dist = parseFloat(String($('f-dist').value).replace(',', '.').replace(/\s/g, ''));
+    var data = {
+      date: date, sport: form.sport || 'Jiné', minutes: min,
+      distance: isFinite(dist) && dist > 0 ? Math.round(dist * 100) / 100 : null,
+      intensity: form.intensity, mood: form.mood, note: $('f-note').value.trim().slice(0, 500)
+    };
+    var wasEdit = !!editing;
+    var target;
+    if (editing) { Object.assign(editing, data); target = editing; }
+    else { data.id = uid(); data.created = Date.now(); state.entries.push(data); target = data; }
+    var before = weekGoalReached(date, data, wasEdit);
+    push('upsertEntry', target); closeSheet(); renderAll();
+    if (!wasEdit && before) toast('Týdenní cíl splněn! 🎉');
+    else toast(wasEdit ? 'Trénink upraven' : 'Trénink uložen');
+  });
+  // Vrátí true, pokud tento nový trénink právě překročil týdenní cíl.
+  function weekGoalReached(date, data, wasEdit) {
+    if (wasEdit) return false;
+    var ws = weekStart(today()); if (date < ws || date > addDays(ws, 6)) return false;
+    var m = sumMin(state.entries.filter(function (e) { return e.date >= ws && e.date <= addDays(ws, 6); }));
+    return m >= state.profile.goal && m - data.minutes < state.profile.goal;
+  }
+  $('f-delete').addEventListener('click', function () {
+    if (!editing) return;
+    var idx = state.entries.indexOf(editing), removed = editing;
+    state.entries.splice(idx, 1); push('deleteEntry', removed.id); closeSheet(); renderAll();
+    toast('Trénink smazán', function () { state.entries.push(removed); push('upsertEntry', removed); renderAll(); });
+  });
+
+  /* ---------- Nastavení ---------- */
+  $('welcome-form').addEventListener('submit', function (e) {
+    e.preventDefault(); var n = $('welcome-name').value.trim().slice(0, 30); if (!n) { $('welcome-name').focus(); return; }
+    state.profile.name = n; pushSettings(true); renderAll(); toast('Ahoj, ' + n + '!');
+  });
+  $('set-name').addEventListener('input', function () { state.profile.name = this.value.trim().slice(0, 30); pushSettings(false); renderHeader(); renderHome(); });
+  function setGoal(v) { state.profile.goal = clampInt(v, 30, 3000, 240); pushSettings(false); renderSettings(); renderHome(); renderStats(); }
+  $('set-goal').addEventListener('change', function () { setGoal(this.value); });
+  $('goal-minus').addEventListener('click', function () { setGoal(state.profile.goal - 30); });
+  $('goal-plus').addEventListener('click', function () { setGoal(state.profile.goal + 30); });
+  $('theme-seg').addEventListener('click', function (e) { var b = e.target.closest('[data-theme-val]'); if (b) { state.profile.theme = b.dataset.themeVal; pushSettings(false); applyTheme(); } });
+  $('sport-add').addEventListener('submit', function (e) {
+    e.preventDefault(); var v = $('sport-new').value.trim().slice(0, 24); if (!v) return;
+    v = v.charAt(0).toUpperCase() + v.slice(1);
+    if (state.sports.some(function (s) { return s.toLowerCase() === v.toLowerCase(); })) { toast('„' + v + '“ už v nabídce je'); return; }
+    state.sports.push(v); $('sport-new').value = ''; pushSettings(true); renderSettings(); toast('Přidáno: ' + v);
+  });
+
+  /* Záloha */
+  function backupText() { return JSON.stringify({ app: 'sportovni-denik', exported: new Date().toISOString(), data: state }, null, 1); }
+  function markBackup() { state.lastBackup = Date.now(); pushSettings(true); renderSettings(); renderHome(); }
+  $('btn-export').addEventListener('click', function () {
+    var name = 'BMX474-zaloha-' + today() + '.json';
+    var ok = false;
+    try {
+      var blob = new Blob([backupText()], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      ok = true;
+    } catch (e) {}
+    var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
+    if (ok && !framed) { markBackup(); toast('Záloha stažena. Ulož ji třeba na Google Disk.'); }
+    else { showCopyFallback(); if (ok) toast('Když se soubor nestáhl, zkopíruj text zálohy níže'); }
+  });
+  function showCopyFallback() {
+    var ta = $('copy-fallback'); ta.value = backupText(); ta.hidden = false; ta.focus(); ta.select();
+    toast('Označ text a zkopíruj ho, třeba do poznámek nebo e-mailu');
+  }
+  $('btn-copy').addEventListener('click', function () {
+    var txt = backupText();
+    try {
+      navigator.clipboard.writeText(txt).then(function () { markBackup(); toast('Záloha zkopírována. Vlož ji do poznámek nebo e-mailu.'); }, showCopyFallback);
+    } catch (e) { showCopyFallback(); }
+  });
+  function importText(txt) {
+    var raw; try { raw = JSON.parse(txt); } catch (e) { toast('Tohle není platná záloha deníku'); return; }
+    if (raw && raw.data) raw = raw.data;
+    var incoming = normalize(raw);
+    if (!incoming.entries.length && !incoming.profile.name) { toast('V záloze nejsou žádné tréninky'); return; }
+    var prev = JSON.stringify(state);
+    // sloučení: přidat tréninky, které tu ještě nejsou
+    var have = {}; state.entries.forEach(function (e) { have[e.id] = 1; });
+    var added = 0; incoming.entries.forEach(function (e) { if (!have[e.id]) { state.entries.push(e); added++; } });
+    if (!state.profile.name && incoming.profile.name) state.profile.name = incoming.profile.name;
+    incoming.sports.forEach(function (s) { if (state.sports.indexOf(s) < 0) state.sports.push(s); });
+    if (!state.entries.length || state.entries.length === added) { state.profile.goal = incoming.profile.goal; }
+    push('replaceAll', state); renderAll();
+    toast('Obnoveno ' + added + ' ' + plural(added, 'trénink', 'tréninky', 'tréninků'), function () { state = normalize(JSON.parse(prev)); push('replaceAll', state); renderAll(); });
+  }
+  $('import-file').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function () { importText(String(r.result)); }; r.onerror = function () { toast('Soubor se nepodařilo přečíst'); };
+    r.readAsText(f); this.value = '';
+  });
+  $('btn-paste-toggle').addEventListener('click', function () { $('paste-box').hidden = !$('paste-box').hidden; if (!$('paste-box').hidden) $('paste-text').focus(); });
+  $('btn-paste-import').addEventListener('click', function () { var t = $('paste-text').value.trim(); if (t) { importText(t); $('paste-text').value = ''; $('paste-box').hidden = true; } });
+
+  /* Smazání */
+  $('btn-wipe').addEventListener('click', function () { $('wipe-confirm').hidden = false; });
+  $('wipe-no').addEventListener('click', function () { $('wipe-confirm').hidden = true; });
+  $('wipe-yes').addEventListener('click', function () {
+    var prev = JSON.stringify(state);
+    state = blankState(); push('replaceAll', state); $('wipe-confirm').hidden = true; renderAll(); go('home');
+    toast('Vše smazáno', function () { state = normalize(JSON.parse(prev)); push('replaceAll', state); renderAll(); });
+  });
+
+  /* ---------- Přidání na plochu (PWA manifest vytvořený za běhu) ---------- */
+  function drawIcon(size) {
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = size; var x = c.getContext('2d');
+      x.fillStyle = '#2563eb'; x.fillRect(0, 0, size, size); // plný čtverec: systém si ho zakulatí sám
+      var s = size / 24; x.fillStyle = '#ffffff'; x.beginPath();
+      [[13.5, 2], [5, 13.5], [11, 13.5], [9.5, 22], [19, 10], [12.8, 10]].forEach(function (p, i) {
+        var px = 2.4 + p[0] * 0.8, py = 2.4 + p[1] * 0.8; // vnitřní okraj pro maskovatelné ikony
+        if (i) x.lineTo(px * s, py * s); else x.moveTo(px * s, py * s);
+      });
+      x.closePath(); x.fill();
+      return c.toDataURL('image/png');
+    } catch (e) { return null; }
+  }
+  var updateManifest = function () {};
+  (function setupPWA() {
+    var i192 = drawIcon(192), i512 = drawIcon(512), i180 = drawIcon(180);
+    if (i180) $('apple-icon').setAttribute('href', i180);
+    var isHttp = /^https?:$/.test(location.protocol);
+    updateManifest = function () {
+      if (!(isHttp && i192 && i512)) return;
+      var start = conn ? connLink(conn) : location.href.split('#')[0];
+      var manifest = {
+        name: 'BMX474', short_name: 'BMX474', lang: 'cs', start_url: start, scope: location.href.split('#')[0].replace(/[^/]*$/, ''),
+        display: 'standalone', background_color: '#eef2f7', theme_color: '#2563eb', orientation: 'portrait',
+        icons: [{ src: i192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: i512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
+      };
+      $('pwa-manifest').setAttribute('href', 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest)));
+    };
+    if (isHttp && i192 && i512) updateManifest(); else $('pwa-manifest').remove();
+    var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    if (standalone) { $('install-installed').hidden = false; $('install-manual').hidden = true; }
+    var deferred = null;
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; $('install-ready').hidden = false; $('install-manual').hidden = true; });
+    $('btn-install').addEventListener('click', function () {
+      if (!deferred) return; deferred.prompt();
+      deferred.userChoice.then(function (r) { if (r.outcome === 'accepted') { $('install-ready').hidden = true; $('install-installed').hidden = false; } deferred = null; }).catch(function () {});
+    });
+    window.addEventListener('appinstalled', function () { $('install-ready').hidden = true; $('install-installed').hidden = false; $('install-manual').hidden = true; });
+  })();
+
+  /* ---------- Start ---------- */
+  applyTheme();
+  renderAll();
+  go('home');
+  // o půlnoci a po návratu do aplikace přepočítat „dnes“
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    renderAll();
+    if (CLOUD) { if (queue.length) flush(); else loadFromCloud(false); }
+  });
+  window.addEventListener('online', flush);
+  $('btn-reload').addEventListener('click', function () { loadFromCloud(true); });
+  $('cloud-off').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var c = parseConnLink($('conn-link').value);
+    if (!c) { $('conn-err').hidden = false; return; }
+    $('conn-err').hidden = true; $('conn-link').value = '';
+    if (switchingAccount(c)) resetLocal();
+    conn = c; CLOUD = true; badCode = false; lsSet(CKEY, JSON.stringify(conn));
+    try { history.replaceState(null, '', connLink(conn)); } catch (x) {}
+    renderAll(); updateManifest(); loadFromCloud(true);
+  });
+  $('btn-disconnect').addEventListener('click', function () {
+    lsDel(CKEY); conn = null; CLOUD = false; queue = []; lsSet(QKEY, '[]'); clearTimeout(retryTimer);
+    $('sync').hidden = true;
+    try { history.replaceState(null, '', location.href.split('#')[0]); } catch (x) {}
+    renderAll(); toast('Google Disk odpojen. Tréninky zůstaly v telefonu i v tabulce.');
+  });
+  if (CLOUD) loadFromCloud(false);
+})();
+</script>
+</body>
+</html>
