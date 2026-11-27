@@ -273,6 +273,7 @@ main {
 .mic.on::after { content: ""; position: absolute; inset: -5px; border-radius: 22px; border: 3px solid var(--danger); animation: ring 1.2s ease-out infinite; }
 @keyframes ring { from { opacity: .9; transform: scale(.96); } to { opacity: 0; transform: scale(1.12); } }
 .dictate textarea { min-height: 76px; font-size: 17px; }
+.dictate textarea.kbd { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .understood { background: var(--primary-soft); border-radius: 12px; padding: 10px 12px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
 .understood .got { font-weight: 700; }
 .understood .miss { color: var(--warning); }
@@ -1187,13 +1188,13 @@ main {
     $('f-min-err').hidden = true;
     renderFormSports(); setSeg('f-int', form.intensity); setSeg('f-mood', form.mood);
     $('f-min-quick').innerHTML = [15, 30, 45, 60, 90, 120].map(function (m) { return '<button type="button" class="chip" data-min="' + m + '">' + fmtMin(m) + '</button>'; }).join('');
-    $('f-say').value = ''; $('say-result').hidden = true; dictNote = '';
+    $('f-say').value = ''; $('f-say').classList.remove('kbd'); $('say-result').hidden = true; dictNote = '';
     $('sheet-scrim').hidden = false;
     document.body.style.overflow = 'hidden';
     if (!editing) {
       // Diktování je hlavní cesta: rovnou poslouchat, jinak otevřít klávesnici (má vlastní mikrofon)
       if (SR && !speechBroken()) startListening();
-      else { $('f-say').focus(); }
+      else keyboardFallback();
     } else setTimeout(function () { $('sheet-close').focus(); }, 50);
   }
   function closeSheet() {
@@ -1207,13 +1208,20 @@ main {
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet-scrim').hidden) closeSheet(); });
 
   /* Diktování: rozpoznávání řeči v prohlížeči, když je k dispozici */
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  // Na iPhonu/iPadu rozpoznávání řeči v Safari češtinu spolehlivě neumí (běží přes Siri),
+  // proto tam používáme diktování klávesnice, které česky umí.
+  var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  var SR = IOS ? null : (window.SpeechRecognition || window.webkitSpeechRecognition || null);
   var rec = null, listening = false, sayBase = '', dictNote = '';
   function speechBroken() { return lsGet(KEY + '-bez-mikrofonu') === '1'; }
   function setMic(on) { listening = on; $('mic-btn').classList.toggle('on', on); $('mic-btn').setAttribute('aria-label', on ? 'Zastavit diktování' : 'Diktovat');
     $('say-hint').textContent = on ? 'Poslouchám… mluv, pak klepni na mikrofon nebo počkej.' : 'Klepni na mikrofon a mluv. Nebo použij mikrofon na klávesnici.'; }
-  function keyboardFallback() {
-    $('say-hint').textContent = 'Mikrofon aplikace tady nejde. Klepni do pole a na klávesnici zmáčkni mikrofon (vedle mezerníku).';
+  if (IOS) $('say-hint').textContent = 'Klepni na oranžové tlačítko a pak na klávesnici na mikrofon vpravo dole.';
+  function keyboardFallback(code) {
+    $('say-hint').textContent = IOS
+      ? 'Na klávesnici klepni na mikrofon vpravo dole a mluv. Když klávesnice není vidět, klepni do pole vedle.'
+      : 'Klepni do pole a na klávesnici zmáčkni mikrofon a mluv.' + (code ? ' (Mikrofon aplikace hlásí: ' + code + ')' : '');
+    $('f-say').classList.add('kbd');
     $('f-say').focus();
   }
   function startListening() {
@@ -1229,11 +1237,11 @@ main {
       };
       rec.onerror = function (ev) {
         setMic(false);
-        if (/not-allowed|service-not-allowed|audio-capture/.test(ev.error)) { lsSet(KEY + '-bez-mikrofonu', '1'); keyboardFallback(); }
+        if (/not-allowed|service-not-allowed|audio-capture|language-not-supported/.test(ev.error)) { lsSet(KEY + '-bez-mikrofonu', '1'); keyboardFallback(ev.error); }
         else if (ev.error === 'no-speech') $('say-hint').textContent = 'Nic jsem neslyšel. Klepni na mikrofon a zkus to znovu.';
         else if (ev.error === 'network') { $('say-hint').textContent = 'Diktování potřebuje internet. Zkus mikrofon na klávesnici.'; }
       };
-      rec.onend = function () { setMic(false); };
+      rec.onend = function () { setMic(false); if (!$('f-say').value.trim() && !/Klepni do pole|klávesnici klepni/.test($('say-hint').textContent)) $('say-hint').textContent = 'Nic jsem neslyšel. Klepni na mikrofon a zkus to znovu, nebo použij mikrofon na klávesnici.'; };
       rec.start(); setMic(true);
     } catch (e) { setMic(false); keyboardFallback(); }
   }

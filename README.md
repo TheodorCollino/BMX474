@@ -57,7 +57,9 @@ Otevři odkaz z kroku 8 a pak:
 - **Přehled:** týdenní cíl, dny v řadě, graf 7 dní. **Statistiky:** 8 týdnů, čas podle sportů, rekordy. **Nastavení:** jméno, cíl, sporty, vzhled, Google Disk, záloha.
 - Bez signálu se tréninky uloží v telefonu (nahoře oranžové **Čeká na signál**) a na Disk odejdou samy.
 
-Při prvním klepnutí na mikrofon se telefon zeptá na povolení mikrofonu: **Povolit**. Kdyby mikrofon aplikace nešel, otevře se klávesnice a stačí zmáčknout mikrofon na ní (iPhone: Nastavení → Obecné → Klávesnice → Zapnout diktování; Android/Gboard: přidat češtinu).
+**iPhone:** Safari česky diktovat přímo v aplikaci neumí, proto se po klepnutí na tlačítko otevře klávesnice. Klepni na **mikrofon vpravo dole na klávesnici** a mluv. Diktování musí být zapnuté: Nastavení → Obecné → Klávesnice → **Zapnout diktování**, a v Klávesnicích musí být **čeština** (při diktování přepni jazyk klávesnice na češtinu).
+
+**Android:** aplikace poslouchá sama, při prvním použití povol mikrofon. Kdyby nešel, otevře se klávesnice a stačí zmáčknout mikrofon na ní (v Gboardu musí být přidaná čeština).
 
 ## 4. Úpravy aplikace
 
@@ -80,7 +82,9 @@ Nová pole (např. „tep“) se do tabulky uloží, jen když se upraví i `Cod
 | Nahoře oranžové **Čeká na signál** | Není internet. Tréninky počkají v telefonu a odešlou se samy. |
 | Nahoře **Odpojeno** a „Odkaz už neplatí“ | Ve skriptu se změnil tajný kód. Spusť znovu **odkazProTelefon** a nový odkaz otevři v telefonu. |
 | Změna v tabulce není vidět v aplikaci | Nastavení → **Načíst znovu z Disku**. |
-| Mikrofon nereaguje | Povol mikrofon pro prohlížeč v nastavení telefonu, nebo použij mikrofon na klávesnici. |
+| iPhone: na klávesnici není mikrofon | Nastavení → Obecné → Klávesnice → Zapnout diktování. |
+| iPhone: diktuje anglicky | Na klávesnici přepni jazyk (ikona zeměkoule) na češtinu a diktuj znovu. |
+| Android: mikrofon nereaguje | Povol mikrofon pro Chrome v nastavení telefonu, nebo použij mikrofon na klávesnici. |
 | Ikona na ploše po připojení ukazuje prázdný deník | Smaž ikonu a přidej ji znovu až po otevření odkazu z kroku 8. |
 
 ## 6. Předání synovi
