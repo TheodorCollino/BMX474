@@ -79,6 +79,7 @@ Nová pole (např. „tep“) se do tabulky uloží, jen když se upraví i `Cod
 
 | Co vidíš | Co dělat |
 |---|---|
+| „Je nám líto, ale soubor momentálně nelze otevřít“ při otevírání Apps Script | V prohlížeči jsi přihlášený do víc účtů Google. Otevři anonymní okno, přihlas se jen svým účtem a zkus to znovu. |
 | Nahoře oranžové **Čeká na signál** | Není internet. Tréninky počkají v telefonu a odešlou se samy. |
 | Nahoře **Odpojeno** a „Odkaz už neplatí“ | Ve skriptu se změnil tajný kód. Spusť znovu **odkazProTelefon** a nový odkaz otevři v telefonu. |
 | Změna v tabulce není vidět v aplikaci | Nastavení → **Načíst znovu z Disku**. |
