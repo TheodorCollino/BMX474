@@ -10,7 +10,7 @@ Jak to do sebe zapadá:
 |---|---|---|
 | `index.html` | GitHub, repozitář BMX474 | Celá aplikace: vzhled, diktování, statistiky. GitHub Pages z něj dělá webovou adresu. |
 | `Code.gs` | Google Apps Script u tabulky na Disku syna | Malý „server“, který zapisuje tréninky do tabulky. |
-| Tabulka „BMX474“ | Google Disk (nejdřív táty na vyzkoušení, pak syna) | Data. Dají se prohlížet i ručně opravovat. |
+| Tabulka „BMX474“ | Google Disk táty (zkušební tabulka a samostatná tabulka pro syna) | Data. Dají se prohlížet i ručně opravovat. |
 
 Data nejsou na GitHubu. Na GitHubu je jen aplikace, takže ji můžete upravovat a sdílet bez obav o tréninky.
 
@@ -18,7 +18,7 @@ Data nejsou na GitHubu. Na GitHubu je jen aplikace, takže ji můžete upravovat
 
 ## 1. Napojení na Google Disk (jednou, asi 10 minut, nejlíp na počítači)
 
-Udělej to v tom účtu Google, kam se mají tréninky ukládat. Na vyzkoušení ve vlastním účtu, pro syna pak znovu v jeho účtu (viz kapitola 6).
+Udělej to ve svém (tátově) účtu Google. Pro syna pak znovu, s novou tabulkou, viz kapitola 6. Dětský účet pod 13 let Apps Script nepovolí.
 
 1. Otevři [drive.google.com](https://drive.google.com) → **Nový → Tabulky Google**. Pojmenuj ji **BMX474**.
 2. V tabulce klikni **Rozšíření → Apps Script**.
@@ -89,12 +89,16 @@ Nová pole (např. „tep“) se do tabulky uloží, jen když se upraví i `Cod
 
 ## 6. Předání synovi
 
-Aplikace (adresa na GitHubu) je pro všechny stejná. Každý má jen vlastní tabulku a vlastní odkaz pro telefon.
+Synův účet Google je dětský (pod 13 let), a v něm Google Apps Script nepovolí. Proto **tabulka a skript pro syna běží v tátově účtu**. Synův telefon k tomu žádný účet Google nepotřebuje: odkaz pro telefon obsahuje vlastní tajný kód.
 
-1. **Neposílej synovi svůj odkaz pro telefon.** Zapisoval by do tvé tabulky.
-2. Syn (nebo ty v jeho účtu Google) projde **kapitolu 1** znovu: vlastní tabulka BMX474, vlastní Apps Script s `Code.gs`, nasazení a funkce **odkazProTelefon**.
-3. Syn otevře svůj nový odkaz ve svém telefonu a přidá si ikonu na plochu (kapitola 2).
-4. Tvoje zkušební data zůstanou v tvé tabulce, synova tabulka začíná prázdná. Kdybys chtěl něco přenést, v aplikaci je **Nastavení → Záloha dat**.
-5. Pokud jsi zkoušel ve stejném telefonu, kde bude deník používat syn: v Nastavení dej **Odpojit Google Disk** a pak **Smazat všechno** (smaže i tvou tabulku, takže jen když ji už nepotřebuješ), nebo prostě otevři synův odkaz – přepojí se sám.
+Každý má vlastní tabulku a vlastní odkaz. Aplikace na GitHubu je pro oba stejná.
 
-Úpravy aplikace na GitHubu se projeví u vás obou.
+1. **Neposílej synovi svůj zkušební odkaz.** Zapisoval by do tvé zkušební tabulky.
+2. Ve **svém** účtu Google projdi znovu kapitolu 1, ale založ **novou** tabulku, třeba **BMX474 – syn**, a v ní nový Apps Script (Rozšíření → Apps Script) se stejným `Code.gs`. Nová tabulka má vlastní nasazení, vlastní adresu `/exec` i vlastní tajný kód, takže se s tou zkušební nepomíchá.
+3. V novém skriptu vlož novou adresu `/exec` do `ADRESA_SKRIPTU`, spusť **odkazProTelefon** a nový odkaz pošli synovi.
+4. Syn otevře odkaz v Safari (nebo Chrome) ve svém telefonu, ověří zelené **Na Disku** a přidá si ikonu na plochu (kapitola 2).
+5. Volitelně: tabulku **BMX474 – syn** mu můžeš nasdílet jen pro čtení (Sdílet → jeho e-mail → Čtenář), ať si tréninky prohlédne i v Tabulkách. Zapisuje dál jen přes aplikaci.
+
+Pokud jsi zkoušel ve stejném telefonu, který dostane syn, stačí otevřít synův odkaz. Aplikace se přepne na jeho tabulku a tvoje zkušební tréninky do ní nepřenese.
+
+Úpravy aplikace na GitHubu se projeví u vás obou. Když upravíš `Code.gs`, je potřeba ho vložit a znovu nasadit (Spravovat nasazení → Nová verze) v **obou** tabulkách.
